@@ -1,0 +1,14 @@
+{
+  "name": "priehrada",
+  "version": "1.0.0",
+  "private": true,
+  "description": "First-person hydro station rescue with a pulse inductor, return field and four pairs of playable yards",
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test tests/distribution.test.mjs",
+    "test:browser": "node --test tests/browser.mjs"
+  },
+  "devDependencies": { "playwright": "1.66.0" }
+}

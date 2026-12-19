@@ -1,0 +1,16 @@
+Game/.godot/
+Game/.import/
+Game/.export/
+Game/override.cfg
+Game/export_credentials.cfg
+*.blend1
+*.blend2
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+node_modules/
+dist/
+dist-web/
+dist-win/
+test-results/

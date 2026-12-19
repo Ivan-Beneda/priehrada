@@ -1,0 +1,132 @@
+@font-face {
+  font-family: Saira;
+  src: url("saira-condensed-latin-900-normal.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 900;
+}
+@font-face {
+  font-family: Saira;
+  src: url("saira-condensed-latin-ext-900-normal.woff2") format("woff2");
+  unicode-range: U+0100-024F, U+1E00-1EFF;
+  font-display: swap;
+  font-weight: 900;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+:root {
+  background: #102b34;
+  color-scheme: dark;
+  color: #fff3d3;
+  font: 500 1rem/1.45 system-ui, sans-serif;
+}
+html,body { margin: 0 }
+#stage { position: relative; height: 100vh; height: 100dvh; overflow: hidden; isolation: isolate }
+.embed #stage { height: clamp(459px, 60vw, 832px) }
+@media (max-width: 676px) {
+  .embed #stage { height: clamp(524px, 162vw, 758px) }
+}
+@media (display-mode: fullscreen) {
+  .embed #stage { height: 100vh; height: 100dvh }
+}
+.embed.fill #stage { height: 100vh; height: 100dvh }
+canvas, #cover {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+canvas { touch-action: none; outline: 0; user-select: none; -webkit-touch-callout: none }
+canvas:focus-visible { outline: 2px solid #ffcf68; outline-offset: -2px }
+#cover {
+  display: flex;
+  align-items: center;
+  background: #305767 url("yard.webp") 71% center/cover no-repeat;
+}
+#dispatch {
+  width: clamp(312px, 47vw, 710px);
+  height: 100%;
+  padding: clamp(16px, 4vw, 69px) clamp(36px, 6vw, 96px) clamp(16px, 4vw, 69px) clamp(18px, 4vw, 59px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: #102b34;
+  clip-path: polygon(0 0,100% 0,93% 100%,0 100%);
+}
+#site {
+  border-top: 5px solid #ff7838;
+  color: #c4d6d1;
+  font: 700 clamp(12px,1.31vw,19px)/1.5 ui-monospace,monospace;
+  text-transform: uppercase;
+  margin: 0;
+  padding-top: 1.5em;
+}
+h1, h2 { font: 900 clamp(42px,8.4vw,129px)/1.05 Saira, sans-serif; text-transform: uppercase; margin: .25em 0; color: #fffdf5 }
+#readout { display: flex; justify-content: space-between; gap: .6em; align-items: baseline; font-size: clamp(.91rem,1.42vw,1.25rem) }
+#digits { color: #ffcf68; white-space: nowrap; font-family: ui-monospace,monospace }
+progress { display: block; width: 100%; height: 8px; appearance: none; margin-top: 1em; border: 0; color: #65e9ca; accent-color: #65e9ca; background: #36545b }
+progress::-webkit-progress-bar { background: #36545b }
+progress::-webkit-progress-value { background: #65e9ca }
+progress::-moz-progress-bar { background: #65e9ca }
+button, a {
+  font: 700 1rem/1.28 system-ui, sans-serif;
+  color: #fffdf5;
+  background: #102b34;
+  border: 1px solid #809d9e;
+  padding: .7em 1em;
+  cursor: pointer;
+  min-height: 44px;
+}
+a { display: inline-block; font-weight: 500; border: none; text-underline-offset: .2em }
+button:focus-visible,a:focus-visible { outline: 3px solid #65e9ca; outline-offset: 3px }
+button:hover { background: #22515c }
+#retry { margin-top: 1rem; color: #102b34; background: #ffcf68 }
+#panel {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 4;
+  transform: translate(-50%, -50%);
+  background: #102b34;
+  border-top: 5px solid #ff7838;
+  padding: clamp(14px, 3.2vw, 32px);
+  width: min(96%, 545px);
+  max-height: 95%;
+  overflow: auto;
+  box-shadow: 0 0 0 120vmax #03151eb8;
+}
+#panel h2 { font-size: clamp(2rem,4vw,3rem); overflow-wrap: anywhere }
+#panel p { color: #d3e2dd; margin-bottom: 1.4em }
+#actions { display: grid; gap: .5em; margin-bottom: 1.2em }
+#actions div { display: flex; gap: .42em }
+#actions div button:last-child { flex: 1 1 auto; text-align: left }
+#actions div button:not(:last-child) { width: 3.25em; padding-inline: .33em; color: #ffcf68 }
+#close { color: #102b34; background: #ffcf68 }
+#reader {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  right: max(10px, env(safe-area-inset-right));
+  font-size: .88rem;
+  padding: 8px 13px;
+  min-height: 42px;
+}
+.spoken, body:not([data-screen="title"]) #reader:not(:focus-visible), #reader[aria-expanded="true"] {
+  position: absolute;
+  inset: 0 auto auto 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: 0;
+  pointer-events: none;
+}
+@media (max-aspect-ratio: 1/1) {
+  #cover { align-items: flex-end; background-position: 70% 50% }
+  #dispatch { width: 100%; height: auto; min-height: 43%; clip-path: none; padding: 26px max(21px, 6vw) }
+  h1 { font-size: clamp(50px, 15vw, 96px) }
+}
+@media (max-height: 342px) {
+  #site { padding-top: 5px }
+  h1 { font-size: 41px }
+}

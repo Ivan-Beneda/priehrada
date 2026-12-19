@@ -1,0 +1,155 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { serve } from '../server.mjs';
+
+async function boot(t, options = {}) {
+  const server = await serve();
+  const base = 'http://127.0.0.1:'+server.address().port;
+  t.after(() => server.close());
+  const browser = await chromium.launch({
+    channel: process.env.BROWSER_CHANNEL || 'msedge',
+    headless: true,
+    args: ['--enable-unsafe-swiftshader']
+  });
+  t.after(() => browser.close());
+  const touch = !!options.touch;
+  const page = await browser.newPage({
+    viewport: touch ? {width:390,height:810} : {width:1280,height:720},
+    isMobile:touch, hasTouch:touch, reducedMotion:options.reduce ? 'reduce' : 'no-preference'
+  });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', e => {
+    if (e.type()==='error' || /SCRIPT ERROR|^ERROR:/i.test(e.text())) errors.push(e.text());
+  });
+  page.on('requestfailed', req => errors.push(req.url()));
+  t.after(() => assert.deepEqual(errors,[]));
+  const gameUrl = '/play/priehrada/?lang='+(options.en?'en':'sk');
+  let frame = page;
+  if (options.embedded) {
+    await page.route(base+'/gallery',route=>route.fulfill({
+      contentType:'text/html',
+      body:'<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">'+
+        '<style>body{margin:0}iframe{display:block;width:100%;border:0}</style>'+
+        '<script>addEventListener("message",e=>{if(e.origin===location.origin && e.data.kind==="lab-height"){document.querySelector("iframe").height=e.data.value;document.body.dataset.height=e.data.value}})</script>'+
+        '<iframe title="Spillway" allowfullscreen src="'+gameUrl+'"></iframe>'
+    }));
+    await page.goto(base+'/gallery');
+    await page.waitForFunction(()=>Number(document.body.dataset.height)>400);
+    frame = page.frames().find(f=>f.url().includes('/play/priehrada/'));
+    assert(frame);
+  } else {
+    await page.goto(base+gameUrl);
+  }
+  const ready = (name, value) => frame.waitForFunction(([key,val])=>document.body.dataset[key]===val,
+    [name,String(value)],{timeout:name==='ready'?90000:18000});
+  const state = () => frame.locator('body').evaluate(body=>({...body.dataset}));
+  await ready('ready',true);
+  assert.equal((await state()).lang,options.en?'en':'sk');
+  assert.equal(await frame.locator('#cover').isHidden(),true);
+  assert.equal(await frame.locator('#canvas').evaluate(canvas=>canvas.width>310&&canvas.height>300),true);
+  return {page,frame,ready,state};
+}
+
+test('English keyboard, accessible text view, remapping, aim, pause and checkpoint reload', {timeout:140000}, async t=>{
+  const {page,frame,ready,state} = await boot(t,{en:true,reduce:true});
+  await ready('motion',false);
+  await page.keyboard.press('F2');
+  await frame.locator('#panel').waitFor({state:'visible'});
+  const choose = id=>frame.locator('button[data-action="'+id+'"][data-direction="1"]').click();
+  await choose('options');
+  await ready('screen','options');
+  await choose('controls');
+  await choose('walk_keys');
+  await choose('tool_keys');
+  await choose('key:fire');
+  await page.keyboard.press('k');
+  await page.keyboard.press('Escape');
+  await ready('screen','walk_keys');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await ready('screen','title');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('F2');
+  await choose('start');
+  await ready('screen','play');
+  await ready('saved', true);
+  await page.keyboard.down('z');
+  await ready('focus',true);
+  await page.keyboard.up('z');
+  await page.keyboard.down('k');
+  await ready('down',1);
+  await page.keyboard.up('k');
+  assert(Number((await state()).shots)>=3);
+  await page.keyboard.down('q');
+  await ready('guard',true);
+  await page.keyboard.up('q');
+  await page.keyboard.press('m');
+  await ready('muted',true);
+  await page.keyboard.press('p');
+  await ready('screen','pause');
+  // Give the browser time to flush the IndexedDB-backed user directory.
+  await page.waitForTimeout(1250);
+  await page.reload();
+  await ready('ready',true);
+  await ready('saved',true);
+  await ready('muted',true);
+  await page.keyboard.press('Enter');
+  await ready('screen','play');
+  await ready('shots',0);
+  await page.keyboard.press('Tab');
+  await ready('screen','pause');
+});
+
+test('Embedded Slovak mouse input, pointer fallback, secondary button and responsive sizing', {timeout:125000}, async t=>{
+  const {page,frame,ready,state} = await boot(t,{embedded:true});
+  const surface=frame.locator('#canvas');
+  const box=await surface.boundingBox();
+  assert.equal(box.width,1280);
+  assert.equal(box.height,768);
+  await page.mouse.click(154,box.height*.432);
+  await ready('screen','play');
+  await page.mouse.down({button:'left'});
+  await ready('down',1);
+  await page.mouse.move(306,box.height*.49,{steps:5});
+  await page.mouse.up({button:'left'});
+  await page.mouse.down({button:'right'});
+  await ready('guard',true);
+  await page.mouse.up({button:'right'});
+  await page.keyboard.press('p');
+  await ready('screen','pause');
+  assert.equal((await state()).touch,'false');
+  await page.setViewportSize({width:540,height:900});
+  await page.waitForFunction(()=>document.body.dataset.height==='758');
+  await frame.waitForFunction(()=>document.querySelector('canvas').width===540);
+  await page.setViewportSize({width:812,height:540});
+  await frame.waitForFunction(()=>document.querySelector('canvas').width===812);
+  assert.equal(await frame.locator('body').evaluate(body=>body.scrollWidth<=innerWidth),true);
+});
+
+test('Touch starts, aims while moving, fires, pauses, and survives rotation', {timeout:125000}, async t=>{
+  const {page,frame,ready,state} = await boot(t,{touch:true});
+  await ready('touch',true);
+  await page.touchscreen.tap(118,437);
+  await ready('screen','play');
+  const session=await page.context().newCDPSession(page);
+  const point = (id,x,y)=>({id,x,y,radiusX:2,radiusY:2,force:.61});
+  const send = (type,touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints});
+  await send('touchStart',[point(1,63,742)]);
+  await send('touchStart',[point(1,63,742),point(2,344,765)]);
+  await send('touchMove',[point(1,63,699),point(2,344,761)]);
+  await ready('down',1);
+  await send('touchEnd',[]);
+  assert(Number((await state()).shots)>=3);
+  await page.touchscreen.tap(350,39);
+  await ready('screen','pause');
+  await page.setViewportSize({width:820,height:390});
+  await frame.waitForFunction(()=>document.querySelector('canvas').width===820);
+  await page.touchscreen.tap(111,157);
+  await ready('screen','play');
+  await page.touchscreen.tap(780,39);
+  await ready('screen','pause');
+});

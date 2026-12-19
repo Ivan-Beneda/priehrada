@@ -1,0 +1,74 @@
+PRIEHRADA  /  SPILLWAY
+Brezová    •    Windows x64    •    1.0.0
+
+SLOVENSKY
+
+Rozbaľ celý archív do jedného priečinka a spusti Priehrada.exe.
+Priehrada.pck musí zostať vedľa programu. Hra beží offline v Godote 4.7.2.
+Zostava nemá digitálny podpis. Kontrolný súčet je pri ZIP súbore.
+
+Búrka vyradila čerpadlá a prievoz ostal na druhom brehu. Zastav stroje,
+zapni osem rozvádzačov a otvor plavebnú dráhu. Kampaň má štyri oblasti.
+Brezová je vymyslené miesto.
+
+  WASD                 pohyb
+  Myš alebo šípky      mierenie
+  Ľavé tlačidlo / F    streľba
+  Pravé tlačidlo / Q   pole na odraz striel
+  Stredné / Z          priblíženie
+  Medzerník            skok
+  Shift                úhyb
+  E                    zapojenie rozvádzača zblízka
+  P alebo Esc          pauza a uvoľnenie myši
+  F1                   návod
+  M                    stlmenie zvuku
+
+V menu použi šípky a Enter alebo myš. Jazyk zmeníš v hlavnom menu.
+V nastaveniach môžeš upraviť klávesy, citlivosť, rýchlosť hry, pomoc
+pri mierení, zorné pole, veľkosť ukazovateľov aj pohyb pušky.
+
+Prvé stroje čakajú na tvoj pohyb alebo výstrel. Oranžové strely vieš
+vrátiť štítom. Odraz schladí pušku. Vlnu po zemi musíš preskočiť
+alebo sa jej vyhnúť úhybom. Žlté bóje obnovujú pancier a nesú záznamy.
+Ak sa na rozvádzači objaví koleso, príď k nemu a stlač E.
+
+Ukladá sa začiatok poslednej časti, tvoje nastavenia a najlepší výsledok.
+Opakovanie vráti skóre a bóje na začiatok danej časti. Hra nepoužíva
+účet. Súbor je v priečinku %APPDATA%\Godot\app_userdata\Priehrada.
+
+ENGLISH
+
+Extract the entire archive and run Priehrada.exe. Keep Priehrada.pck
+beside the executable. The game runs offline on Godot 4.7.2.
+This build is unsigned. A SHA-256 checksum accompanies the archive.
+
+A storm shut down the pumps. Cross four areas, disable the sentries
+and start eight switches to reopen the ferry channel. Brezová is a
+fictional setting.
+
+  WASD                 move
+  Mouse / arrow keys   aim
+  Left button / F      fire
+  Right button / Q     reflect incoming shots
+  Middle / Z           focus
+  Space                jump
+  Shift                dash
+  E                    use nearby switchgear
+  P / Esc              pause and release the pointer
+  F1                   how to play
+  M                    mute
+
+Use arrows and Enter or a mouse in the menu. Choose Jazyk to switch
+languages. Settings include key bindings, sensitivity, game speed,
+aim assist, field of view, HUD size, reduced motion and more.
+
+Sentries wait for you to move or fire. Face incoming orange shots and
+hold the field to return them and cool your rifle. Jump or dash through
+pressure waves. Yellow buoys restore armour and contain operator logs.
+When the wheel marker appears, approach the switch and press E.
+
+The game saves your last section, settings and best score locally.
+Retry restores score and buoys to the beginning of that section.
+No account is needed. The save is in %APPDATA%\Godot\app_userdata\Priehrada.
+
+Third-party licences are included in THIRD-PARTY.txt.
