@@ -1,5 +1,7 @@
 # Ako funguje vodné dielo
 
+Na tieto pravidlá nadväzuje [Nočná smena](NIGHT.md) s rozdelením napájania, sprievodom a šiestimi novými modelmi.
+
 ![Lávky nad kanálom a terče na hornej plošine](lavky.webp)
 
 ## Čitateľnosť priestoru

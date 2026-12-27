@@ -1,6 +1,7 @@
 extends SceneTree
 
-const MODELS := {"induktor": 7, "vazka": 4, "raja": 6, "rak": 6, "karusel": 7, "rozvadzac": 2, "boja": 1, "prievoz": 1}
+const MODELS := {"induktor": 7, "vazka": 4, "raja": 6, "rak": 6, "karusel": 7, "rozvadzac": 2, "boja": 1, "prievoz": 1,
+	"ihla": 7, "volavka": 7, "stavidlo": 7, "lucerna": 4, "merac": 4, "cln": 1}
 
 func _initialize() -> void:
 	var total := 0

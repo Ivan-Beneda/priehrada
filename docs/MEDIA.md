@@ -1,5 +1,7 @@
 # Zábery z Brezovej
 
+Pre novú [galériu a záznam Nočnej smeny](NIGHT.md) pozri verziu 1.1.0. Nasledujúce snímky a strih patria pôvodnej dennej hliadke.
+
 Galéria je z PC verzie na Windows v Godote 4.7.2. Zábery zachytávajú hernú kameru a skutočné meradlá. [Skúšobný pilot](../Game/pilot.gd) dodáva vstupy, takže sa dá na nový záber prejsť rovnakou cestou. [Prehrávanie](../Game/tests/replay.gd) vyhodnotí aj kroky medzi strihmi. Pri preskoku vynecháva priebežné efekty a zvuk.
 
 | Záber | Zdrojový súbor | Čo ukazuje |

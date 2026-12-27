@@ -147,8 +147,89 @@ func ring(center: Vector3, radius: float, raised: bool) -> void:
 			beam(previous + Vector3.UP * 0.109, point + Vector3.UP * 0.109, 0.152, 0.086, FLASH)
 		previous = point
 
+func arc(a: Vector3, b: Vector3, f: float) -> void:
+	var along := a.direction_to(b)
+	var side := along.cross(Vector3.UP).normalized()
+	var prev := a
+	for i in range(1,10):
+		var next := a.lerp(b, i/9.0)
+		if i < 9:
+			next += (side * sin(1.7*i+f*7.0) + Vector3.UP * sin(3.7*i+f*6.0)) * 0.19
+		beam(prev, next, 0.104*f, 0.091*f, AQUA)
+		beam(prev, next, 0.064*f, 0.11*f, FLASH)
+		prev = next
+
+func circumference(center: Vector3, r: float, ink: Color, vertical := false, wide := 0.081, split := 0) -> void:
+	var previous := center + Vector3.RIGHT*r
+	for i in range(1,33):
+		var angle := TAU*i/32
+		var point := center + (Vector3(cos(angle),sin(angle),0) if vertical else Vector3(cos(angle),0,sin(angle))) * r
+		if split == 0 or i%split:
+			beam(previous,point,wide,wide,ink)
+		previous = point
+
+func ground_mark(b: Patrol.Bolt) -> void:
+	var left := b.left / b.fuse
+	var c := b.pos
+	circumference(c, b.radius, TANGERINE, false, 0.132, 4)
+	circumference(c + Vector3.UP*0.066, b.radius * left, FLASH)
+	var projectile := c + Vector3.UP * left * 14.86
+	glow(projectile, 0.314, TANGERINE)
+	glow(projectile - Vector3.UP*0.21, 0.213, FLASH)
+	beam(projectile, projectile + Vector3.UP*1.93, 0.115, 0.115, HONEY)
+	for i in 4:
+		var dir := (Vector3.LEFT if i%2 else Vector3.FORWARD) * (-1 if i<2 else 1)
+		beam(c + dir*0.139,c + dir*0.76,0.12,0.12,TANGERINE)
+
+func night(p: Patrol) -> void:
+	if p.arc_time > 0.0:
+		arc(p.arc_from, p.arc_to, p.arc_time/0.21)
+	if p.wave_time > 0:
+		circumference(p.wave_from, 5.47*(1-p.wave_time/0.32), AQUA)
+	if p.watch.active():
+		var marker := p.watch.lantern
+		marker.y = 0.08
+		circumference(marker, Patrol.Watch.LINK, AQUA if p.watch.nearby else HONEY, false, 0.075, 3)
+		circumference(marker, 0.62, FOAM)
+		var prev := marker
+		for i in range(p.watch.leg, p.watch.track.size()):
+			var next: Vector3 = p.watch.track[i]
+			next.y = 0.047
+			for j in 5:
+				beam(prev.lerp(next, j*0.2), prev.lerp(next, j*0.2+0.096), 0.081,0.078,AQUA)
+			prev = next
+	if p.state == Patrol.RELAY:
+		for i in 3:
+			var hot: bool = i == p.watch.sequence[p.watch.pointer]
+			var color := FLASH if hot else SEA
+			if p.watch.last_lamp == i:
+				if p.watch.confirmed > 0:
+					color = AQUA
+				elif p.watch.mistake > 0:
+					color = TANGERINE
+			var center := p.watch.relay(i,p.yard) + Vector3.BACK*0.456
+			circumference(center, 0.713, color, true, 0.093)
+			if hot:
+				circumference(center, 1.07, HONEY, true, 0.09, 4)
+	if p.index() == 11:
+		for j in 2:
+			if p.watch.route != j+1 and p.state != Patrol.REROUTE:
+				continue
+			var ink := AQUA if j == 0 else HONEY
+			circumference(Patrol.Watch.SWITCHES[j] + Vector3.UP*0.066, Patrol.Watch.SOCKET, ink, false, 0.091, 4)
+	if p.sector == 7:
+		var lamp := Vector3(-21.7,20.31,-36.1)
+		var direction := Vector3.RIGHT.rotated(Vector3.UP, 0.31 if p.reduced else p.tick_time*0.46)
+		glow(lamp+direction*2.08,0.514,FLASH)
+		glow(lamp-direction*2.08,0.514,FLASH)
+
 func pulses(p: Patrol, tool: Rig, eye: Camera3D) -> void:
+	if p.upstream():
+		night(p)
 	for b in p.bolts:
+		if b.fuse > 0:
+			ground_mark(b)
+			continue
 		if b.ring:
 			ring(b.pos, b.range_m, true)
 			continue
@@ -162,6 +243,13 @@ func pulses(p: Patrol, tool: Rig, eye: Camera3D) -> void:
 		beam(c, c - v * 1.09, 0.085, 0.085, tint)
 		beam(c - v * 0.92, c - v * 1.47, 0.041, 0.041, aura)
 	for m in p.bots:
+		if m.tether >= 0:
+			var patient := p.by_id(m.tether)
+			if patient:
+				var src := m.pos - Vector3.UP*0.31
+				beam(src, patient.pos, 0.054,0.054,Color("4acb86"))
+				for i in 4:
+					glow(src.lerp(patient.pos, fmod(m.age+i*0.25,1.0)),0.113,Color("bdf8ad"))
 		if p.dynamo > 0.0 or (p.linked() and m != p.captain):
 			var power := p.source() if p.dynamo > 0 else p.captain.pos
 			var radius := 0.61 if p.dynamo > 0 else p.captain.radius
@@ -175,6 +263,9 @@ func pulses(p: Patrol, tool: Rig, eye: Camera3D) -> void:
 					beam(head.lerp(tail, f), head.lerp(tail, minf(f + 0.087, 1.0)), 0.073, 0.077, AQUA)
 		if m.wind <= 0:
 			continue
+		if m.mortar:
+			var aim_at := Vector3(m.aim.x,0.067,m.aim.z)
+			circumference(aim_at, 2.4, HONEY, false, 0.073, 4)
 		if m.arc:
 			ring(Vector3(m.pos.x, 0.121, m.pos.z), 1.31 + m.wind * 2.76, false)
 		var d := m.pos.direction_to(m.aim)
@@ -203,19 +294,35 @@ func pulses(p: Patrol, tool: Rig, eye: Camera3D) -> void:
 func shore(p: Patrol, t: float, ferry: Rig, side: int, detail: bool) -> void:
 	if not detail or p.reduced:
 		return
-	for i in 4:
+	for i in (0 if p.upstream() else 4):
 		var loop := fmod(t * 0.077 + i * 0.0071, 1.0)
 		var c := Vector3(67.0 * sin(TAU * loop), 17.1 + i * 0.61, -33.2 + 9.1 * cos(TAU * loop) + sin(i) * 2.71)
 		var climb := sin(t * 5.09 + i * 0.64) * 0.31
 		beam(c, c + Vector3(0, 0.05 + climb, 0.69), 0.163, 0.058, WHITE)
 		beam(c, c + Vector3(0, 0.05 + climb, -0.69), 0.163, 0.058, WHITE)
 	var moving := p.state == Patrol.ARRIVAL
+	if p.upstream() and p.watch.ending(p.hauled) == 3 and p.state in [Patrol.WON,Patrol.ARRIVAL]:
+		var aft := ferry.root.position + Vector3(-0.6,0.7,-3.19)
+		var bow := ferry.root.position + Vector3(-1.08,0.64,-5.43)
+		beam(aft,bow,0.051,0.049,HONEY)
 	for i in ((38 if moving else 14) if ferry.root.visible else 0):
 		var life := fmod(t * 0.89 + i * 0.3142, 1.0)
 		var s := 1.0 if i % 2 else -1.0
 		var point := ferry.root.position + Vector3(s * (1.39 + life * 1.26), -0.03, (2.38 - life * 9.87))
 		point.y = -4.196 + 0.171 * sin(life * PI) + 0.067 * sin(t * 3.6 + i)
 		glow(point, (1.0 - life) * (0.25 if moving else 0.14), FOAM if i % 3 == 0 else WASH, Vector3(1.0, 0.59, 2.3))
+	if p.upstream():
+		if p.sector in [4,6] and p.state != Patrol.WON:
+			var focus := p.eye()
+			for i in 104:
+				var x := fposmod(i*2.31 + t*0.43, 23.0)-11.5
+				var z := fposmod(i*5.347 + t*0.73, 24.0)-12.0
+				var y := fposmod(5.961*i - t*9.36, 10.1)
+				if x*x+z*z < 4.0:
+					continue
+				var a := Vector3(focus.x + x, y, focus.z + z)
+				beam(a, a+Vector3(-0.02,0.3,-0.032),0.009,0.012,Color("7d9bb5"))
+		return
 	if p.sector == 1 or p.sector == 3:
 		return
 	for i in range(-1, 7):

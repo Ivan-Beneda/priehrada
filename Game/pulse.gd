@@ -2,12 +2,13 @@ extends "res://stride.gd"
 ## Pulse tool, active return field and machinery. Beam hits use a finite ray.
 ## Each orange shot has a real path and can be intercepted in flight.
 
+const Watch := preload("res://watch.gd")
 const Machine := preload("res://machine.gd")
 const HOLD := 0.148
 const VENT := 1.24
 const FIELD := 2.25
-const HIT := [12.0, 10.0, 14.0, 12.0]
-const SHOT_SPEED := [9.4, 11.6, 10.3, 10.4]
+const HIT := [12.0, 10.0, 14.0, 12.0, 11.0, 18.0, 12.0]
+const SHOT_SPEED := [9.4, 11.6, 10.3, 10.4, 10.1, 0.0, 10.9]
 const DAMAGE := [0.55, 1.0, 1.35]
 
 class Bolt:
@@ -21,7 +22,16 @@ class Bolt:
 	var ring := false
 	var range_m := 0.0
 	var spent := false
+	var fuse := 0.0
+	var radius := 0.0
 
+var watch := Watch.new()
+var circuit := 0
+var arc_time := 0.0
+var arc_from := Vector3.ZERO
+var arc_to := Vector3.ZERO
+var wave_time := 0.0
+var wave_from := Vector3.ZERO
 var sector := 0
 var yard := 0
 var level := 1
@@ -54,7 +64,13 @@ var bots: Array[Machine] = []
 var bolts: Array[Bolt] = []
 var captain: Machine
 
+func upstream() -> bool:
+	return sector >= 4
+
 func reload_tool() -> void:
+	circuit = 0
+	arc_time = 0
+	wave_time = 0
 	armour = 100.0
 	dynamo = 76.0 if sector == 1 else 0.0
 	overload = 0
@@ -78,7 +94,7 @@ func reload_tool() -> void:
 func spawn(role: int, spot: Vector3, training := false) -> Machine:
 	sequence += 1
 	var machine := Machine.new(sequence, role, spot, level, training)
-	if role == Machine.CROWN:
+	if machine.boss():
 		captain = machine
 	bots.append(machine)
 	return machine
@@ -146,7 +162,7 @@ func damage(machine: Machine, power: float, bounce: bool) -> void:
 		if not bounce:
 			blocked = 0.72
 			return
-	if machine.role == Machine.CROWN and linked() and not bounce:
+	if machine.boss() and linked() and not bounce:
 		impact(machine.pos, "shell", 0.84)
 		sound("clang", machine.pos)
 		blocked = 0.72
@@ -162,14 +178,14 @@ func damage(machine: Machine, power: float, bounce: bool) -> void:
 		hit_time = 0.137
 		sound("strike", machine.pos)
 	if bounce:
-		if machine.role == Machine.CROWN:
+		if machine.boss():
 			machine.open = 0.86
 			# Recover between volleys so the final patrol remains active.
 			power *= 0.43
 		else:
 			machine.interrupt(1.37)
 	machine.health -= power
-	if machine.role == Machine.CROWN and machine.cap() > 0:
+	if machine.boss() and machine.cap() > 0:
 		var threshold := machine.maximum * machine.cap() / 3.0
 		if machine.health <= threshold:
 			machine.health = threshold
@@ -179,21 +195,83 @@ func damage(machine: Machine, power: float, bounce: bool) -> void:
 			machine.turn += 1.0
 			sound("join", machine.pos)
 			events.append(["phase", machine.phase])
-			spawn(Machine.SCOUT if machine.phase == 1 else Machine.DIVER, Vector3(9.4 if machine.phase == 1 else -9.4, 3.6, -45.6))
+			var x := 9.4 if machine.phase == 1 else -9.4
+			if machine.role == Machine.LOCK:
+				spawn(Machine.MENDER if machine.phase == 1 else Machine.HERON, Vector3(x, 3.69, -44.31))
+				spawn(Machine.DIVER if machine.phase == 1 else Machine.SHIELD, Vector3(-x, 3.23, -42.1))
+			else:
+				spawn(Machine.SCOUT if machine.phase == 1 else Machine.DIVER, Vector3(x, 3.6, -45.6))
 	if machine.health > 0:
 		return
-	impact(machine.pos, "break", 2.49 if machine.role == Machine.CROWN else 1.31)
+	impact(machine.pos, "break", 2.49 if machine.boss() else 1.31)
 	fallen += 1
-	total += [140, 180, 240, 1250][machine.role]
+	total += [140, 180, 240, 1250, 225, 260, 1670][machine.role]
 	strength = minf(100, strength + 16)
 	heat = maxf(0, heat - 12.6)
 	sound("crash", machine.pos)
+
+func arc_hit(origin: Machine) -> void:
+	# Conductive kit. Every fourth connected shot jumps to one visible peer.
+	# Without a second conductor it discharges on the original target.
+	circuit += 1
+	if circuit < 4:
+		return
+	circuit = 0
+	var peer: Machine
+	var reach := 11.5
+	for candidate in bots:
+		if candidate == origin or candidate.health <= 0 or (candidate == captain and linked()):
+			continue
+		var distance := candidate.pos.distance_to(origin.pos)
+		if distance <= reach and dock.sight(candidate.pos, origin.pos):
+			reach = distance
+			peer = candidate
+	if not peer:
+		if origin.health > 0 and not (origin == captain and linked()):
+			damage(origin, 14.0, false)
+		return
+	arc_from = origin.pos
+	arc_to = peer.pos
+	arc_time = 0.21
+	damage(peer, 39.0, false)
+	sound("shield", peer.pos)
+
+func relief() -> void:
+	# The pressure valve is driven by the existing dash, including its cooldown.
+	wave_time = 0.32
+	wave_from = boots + Vector3.UP * 0.12
+	heat = maxf(0, heat - 43)
+	if heat <= 0:
+		hot = 0
+	var freed := 0
+	for bolt in bolts:
+		if not bolt.returning and not bolt.ring and bolt.pos.distance_to(eye()) < 4.92:
+			bolt.left = 0
+			freed += 1
+			impact(bolt.pos, "field", 0.45)
+	for machine in bots:
+		if not machine.boss() and machine.pos.distance_to(eye()) < 6.14 and dock.sight(eye(), machine.pos):
+			machine.interrupt(1.11)
+	armour = minf(100, armour + freed * 3)
+	sound("parry")
 
 func beam() -> void:
 	var direction := look()
 	var target := closest(direction)
 	var endpoint := dock.strike(eye(), eye() + direction * 46.0)
-	if coil_target(direction) and (not target or eye().distance_to(source()) <= eye().distance_to(target.pos)):
+	var lamp := watch.visible_lamp(eye(), direction, dock, yard, assist)
+	if lamp >= 0:
+		struck += 1
+		endpoint = watch.relay(lamp, yard) - direction * 0.63
+		if watch.tune(lamp):
+			hit_time = 0.132
+			total += 80
+			impact(endpoint, "field", 0.69)
+			sound("buoy" if not watch.tuning else "strike", endpoint)
+		else:
+			impact(endpoint, "shell", 0.48)
+			sound("clang", endpoint)
+	elif coil_target(direction) and (not target or eye().distance_to(source()) <= eye().distance_to(target.pos)):
 		struck += 1
 		endpoint = source() - direction * 0.41
 		trip_dynamo(19)
@@ -201,12 +279,14 @@ func beam() -> void:
 		struck += 1
 		endpoint = target.pos - direction * target.radius * 0.71
 		damage(target, 20.0 if level == 0 else 19.0, false)
+		if upstream() and watch.kit == Watch.ARC:
+			arc_hit(target)
 	elif endpoint.distance_to(eye()) < 45:
 		impact(endpoint, "shell", 0.41)
 	events.append(["beam", endpoint])
 	sound("pulse")
 	shots += 1
-	trigger = HOLD
+	trigger = HOLD * (1.36 if watch.tuning else 1.0)
 	quiet = 0.273
 	heat = minf(100.0, heat + 10.34)
 	if heat >= 100:
@@ -214,6 +294,10 @@ func beam() -> void:
 		hot = VENT
 
 func prep_tool(dt: float, keys: int) -> void:
+	watch.mistake = maxf(0, watch.mistake - dt)
+	watch.confirmed = maxf(0, watch.confirmed - dt)
+	arc_time = maxf(0, arc_time - dt)
+	wave_time = maxf(0, wave_time - dt)
 	hot = maxf(0, hot - dt)
 	trigger = maxf(0, trigger - dt)
 	quiet = maxf(0, quiet - dt)
@@ -266,6 +350,34 @@ func volley(owner: Machine, count: int) -> void:
 		var pace: float = SHOT_SPEED[owner.role] * (0.81 + level * 0.19)
 		b.dir = ray.rotated(Vector3.UP, spread) * pace
 		bolts.append(b)
+
+func barrage(owner: Machine) -> void:
+	var boss := owner.role == Machine.LOCK
+	var count := 1 + owner.phase if boss else 1
+	var focus := owner.aim
+	for i in count:
+		var b := Bolt.new()
+		launched += 1
+		b.id = launched
+		b.owner = owner.id
+		b.fuse = 1.93 - 0.21 * level + 0.19 * i
+		b.left = b.fuse
+		b.radius = 2.67 if boss else 2.39
+		var x := focus.x + (0.0 if i == 0 else -4.17 if i == 1 else 4.17)
+		b.pos = Vector3(clampf(x, -13.1, 13.1), 0.061, clampf(focus.z, -55.32, 4.03))
+		b.pos.y += dock.floor_at(b.pos)
+		b.damage = 21 if boss else 18
+		bolts.append(b)
+	sound("blast", owner.pos)
+
+func detonate(b: Bolt) -> void:
+	if b.left > 0:
+		return
+	impact(b.pos + Vector3.UP * 0.12, "break", 1.45)
+	sound("wave", b.pos)
+	var gap := Vector2(boots.x - b.pos.x, boots.z - b.pos.z).length()
+	if gap <= b.radius and absf(boots.y - b.pos.y) < 0.73:
+		receive(b.pos - Vector3.FORWARD, b.damage)
 
 func surge(origin: Vector3, source: int) -> void:
 	var b := Bolt.new()
@@ -352,8 +464,13 @@ func combat(dt: float, keys: int) -> void:
 			part.tick(self, dt)
 	for i in range(bolts.size() - 1, -1, -1):
 		var b := bolts[i]
+		if b.left <= 0:
+			bolts.remove_at(i)
+			continue
 		b.left -= dt
-		if b.ring:
+		if b.fuse > 0:
+			detonate(b)
+		elif b.ring:
 			ripple(b, dt)
 		else:
 			flight(b, dt)

@@ -519,17 +519,18 @@ def ferry():
     issue("prievoz",(9,5,.3))
 
 
-inductor()
-skimmer()
-diver()
-crab()
-carousel()
-console()
-buoy()
-ferry()
-library = OUT / "Brezova.blend"
-assert not library.exists(), library
-bpy.data.libraries.write(str(library), {SCENE}, path_remap='NONE', fake_user=True, compress=False)
-raw = library.read_bytes()
-assert raw.startswith(b"BLENDER") and b":\\Users\\" not in raw and b":/Users/" not in raw
-print("PRIEHRADA library", len(SCENE.objects), "parts", len(raw), "bytes")
+if __name__ == "__main__":
+    inductor()
+    skimmer()
+    diver()
+    crab()
+    carousel()
+    console()
+    buoy()
+    ferry()
+    library = OUT / "Brezova.blend"
+    assert not library.exists(), library
+    bpy.data.libraries.write(str(library), {SCENE}, path_remap='NONE', fake_user=True, compress=False)
+    raw = library.read_bytes()
+    assert raw.startswith(b"BLENDER") and b":\\Users\\" not in raw and b":/Users/" not in raw
+    print("PRIEHRADA library", len(SCENE.objects), "parts", len(raw), "bytes")

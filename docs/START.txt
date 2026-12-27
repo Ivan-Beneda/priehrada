@@ -1,5 +1,5 @@
 PRIEHRADA  /  SPILLWAY
-Brezová    •    Windows x64    •    1.0.0
+Brezová    •    Windows x64    •    1.1.0
 
 SLOVENSKY
 
@@ -10,6 +10,14 @@ Zostava nemá digitálny podpis. Kontrolný súčet je pri ZIP súbore.
 Búrka vyradila čerpadlá a prievoz ostal na druhom brehu. Zastav stroje,
 zapni osem rozvádzačov a otvor plavebnú dráhu. Kampaň má štyri oblasti.
 Brezová je vymyslené miesto.
+
+Nočná smena má ďalšie štyri oblasti. Otvor ju v hlavnom menu.
+Oblúk prerazí k druhému stroju po štvrtom zásahu. S Ventilom úhyb
+schladí pušku a zruší blízke strely. Strieľaj do očíslovaných relé
+podľa podčiarknutého čísla. Keď letí Lucerna, zostaň v jej kruhu.
+V tuneli 06B podrž E pri jednom z dvoch pultov. Ľavý stlmí vlny.
+Pravý spustí sirénu. Nájdi všetkých osem pások a zmeň koniec.
+Pásky si prečítaš v pauze.
 
   WASD                 pohyb
   Myš alebo šípky      mierenie
@@ -32,7 +40,9 @@ vrátiť štítom. Odraz schladí pušku. Vlnu po zemi musíš preskočiť
 alebo sa jej vyhnúť úhybom. Žlté bóje obnovujú pancier a nesú záznamy.
 Ak sa na rozvádzači objaví koleso, príď k nemu a stlač E.
 
-Ukladá sa začiatok poslednej časti, tvoje nastavenia a najlepší výsledok.
+Denná hliadka a Nočná smena majú každá vlastný kontrolný bod
+a rekord pre každú obťažnosť. Pokračuješ od začiatku rozhranej časti.
+V noci si hra zapamätá aj výstroj a po odchode z tunela zvolený okruh.
 Opakovanie vráti skóre a bóje na začiatok danej časti. Hra nepoužíva
 účet. Súbor je v priečinku %APPDATA%\Godot\app_userdata\Priehrada.
 
@@ -45,6 +55,13 @@ This build is unsigned. A SHA-256 checksum accompanies the archive.
 A storm shut down the pumps. Cross four areas, disable the sentries
 and start eight switches to reopen the ferry channel. Brezová is a
 fictional setting.
+
+Choose Night Watch from the main menu for four more areas. Every fourth
+hit with the Arc kit jumps to a second target. Relief cools the rifle
+and clears nearby shots when you dash. Shoot the numbered relays in
+the order underlined. Keep the Lantern inside its link radius. At 06B,
+hold E at either panel. Left calms the water. Right sounds the siren.
+Find all eight tapes to change the ending. Read them in the pause menu.
 
   WASD                 move
   Mouse / arrow keys   aim
@@ -67,7 +84,9 @@ hold the field to return them and cool your rifle. Jump or dash through
 pressure waves. Yellow buoys restore armour and contain operator logs.
 When the wheel marker appears, approach the switch and press E.
 
-The game saves your last section, settings and best score locally.
+Each campaign saves one checkpoint and a record for each difficulty.
+You resume at the start of the current section.
+Night Watch remembers your kit and the circuit you left the gallery with.
 Retry restores score and buoys to the beginning of that section.
 No account is needed. The save is in %APPDATA%\Godot\app_userdata\Priehrada.
 

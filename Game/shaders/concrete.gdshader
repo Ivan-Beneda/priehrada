@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode diffuse_lambert, specular_disabled;
 uniform bool fine = true;
+uniform bool wet = false;
 varying vec3 site;
 varying vec3 flat_normal;
 
@@ -40,4 +41,16 @@ void fragment() {
 	}
 	ALBEDO = COLOR.rgb * chip;
 	ROUGHNESS = 0.94;
+	if (wet && flat_normal.y > 0.84 && site.y > -0.02) {
+		// Damp patches and pools under the lamps along the two quays.
+		float along = site.z + ((site.z < -27.0) ? 34.8 : 0.0);
+		float falloff = mod(along-0.7+4.335,8.67)-4.335;
+		vec2 local = vec2(abs(site.x)-12.78, falloff);
+		float lamp = pow(max(0.0,1.0-length(local*vec2(0.19,0.22))),2.0);
+		float ripple = sin(site.x*1.6+sin(site.z*1.37))+0.55*sin(site.x*3.1-site.z);
+		float wet_patch = smoothstep(0.42,0.62,ripple+chip*0.19);
+		ALBEDO *= mix(vec3(0.91,0.93,0.97),vec3(0.51,0.62,0.74), wet_patch);
+		EMISSION = vec3(0.68,0.365,0.139)*lamp*chip + vec3(0.019,0.039,0.059)*wet_patch;
+		ROUGHNESS = mix(0.68,0.21,wet_patch);
+	}
 }

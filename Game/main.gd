@@ -34,7 +34,7 @@ var last_touch := -1
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
-	checking = args.has("--verify-patrol")
+	checking = args.has("--verify-patrol") or args.has("--verify-night") or args.has("--verify-storage")
 	manual = manual or checking
 	cfg.allowed = not manual and DisplayServer.get_name() != "headless"
 	cfg.detail = not OS.has_feature("web") or not DisplayServer.is_touchscreen_available()
@@ -105,7 +105,7 @@ func change(screen: String, chosen := "") -> void:
 	ui.rebinding = ""
 	ui.present(screen, chosen)
 	var active := screen == "play"
-	river.view = 1 if screen in ["title","confirm"] or (screen in ["guide","tips","options","display","access","controls","audio","walk_keys","tool_keys"] and resume_menu=="title") else 0
+	river.view = 1 if screen in ["title","confirm","night","night_confirm"] or (screen in ["guide","tips","options","display","access","controls","audio","walk_keys","tool_keys","fieldbook"] and resume_menu in ["title","night"]) else 0
 	sound.scene(active or screen in ["won","dead"])
 	capture(active and p.state != Patrol.ARRIVAL)
 	if not active:
@@ -115,9 +115,9 @@ func change(screen: String, chosen := "") -> void:
 		journey = "title"
 	report(true)
 
-func launch(continued: bool) -> void:
-	if not continued or not cfg.resume(p):
-		p.voyage(cfg.difficulty)
+func launch(continued: bool, night := false) -> void:
+	if not continued or not cfg.resume(p, night):
+		p.voyage(cfg.difficulty, night, ui.kit)
 	apply_choices()
 	focus_factor = 0.0
 	ui.notice_age = 0
@@ -149,12 +149,22 @@ func back() -> void:
 			change(resume_menu, ui.page)
 		"tips":
 			change("guide","tips")
+		"fieldbook":
+			change(ui.fieldbook_parent, "fieldbook")
+		"archive":
+			change(ui.archive_parent, "archive")
+		"night":
+			p.voyage(cfg.difficulty)
+			river.flux.ingest(p)
+			change("title","night")
 		"controls","access","display","audio":
 			change("options",ui.page)
 		"walk_keys":
 			change("controls","walk_keys")
 		"tool_keys":
 			change("walk_keys","tool_keys")
+		"night_confirm":
+			change("night","night_start")
 		"confirm":
 			change(journey,"start")
 		"dead","won":
@@ -186,6 +196,42 @@ func invoke(id: String, direction := 1) -> void:
 				change("confirm")
 			else:
 				launch(false)
+		"night":
+			if not cfg.night_slot.is_empty():
+				ui.kit = int(cfg.night_slot.kit)
+			p.voyage(cfg.difficulty, true, ui.kit)
+			river.flux.ingest(p)
+			resume_menu = "night"
+			change("night")
+		"kit":
+			ui.kit = 1 - ui.kit
+			ui.present(ui.page, "kit")
+			report(true)
+		"archive":
+			ui.archive_parent = ui.page
+			ui.tape = p.index() % 8
+			for i in 8:
+				if p.mask & (1 << (p.index() - p.index()%8 + ui.tape)):
+					break
+				ui.tape = posmod(ui.tape-1,8)
+			change("archive")
+		"tape":
+			ui.tape = posmod(ui.tape + direction, 8)
+			ui.present("archive", "tape")
+			report(true)
+		"fieldbook":
+			ui.fieldbook_parent = ui.page
+			change("fieldbook")
+		"night_start":
+			if not cfg.night_slot.is_empty():
+				change("night_confirm")
+			else:
+				launch(false, true)
+		"night_new":
+			launch(false,true)
+		"night_resume":
+			launch(true,true)
+			ui.kit = p.watch.kit
 		"new":
 			launch(false)
 		"resume":
@@ -311,7 +357,7 @@ func _input(e: InputEvent) -> void:
 		if e.keycode in [KEY_P, KEY_ESCAPE] and ui.page in ["play","pause"]:
 			back()
 			return
-		if e.keycode == KEY_F1 and ui.page in ["title","play","pause","dead"]:
+		if e.keycode == KEY_F1 and ui.page in ["title","play","pause","dead","night"]:
 			pause()
 			if ui.page != "play":
 				invoke("guide")
@@ -462,7 +508,7 @@ func display(dt: float) -> void:
 		var focus := 1.0 if helm.focus and p.state != Patrol.ARRIVAL else 0.0
 		focus_factor = focus if cfg.still else move_toward(focus_factor,focus,dt*6.37)
 		real *= 0.1 * cfg.pace
-	elif ui.page != "title":
+	elif not ui.page in ["title","night"] and not (ui.page == "won" and p.upstream() and not p.reduced):
 		real = 0.0
 	river.fov = lerpf(cfg.fov,cfg.fov*0.68,focus_factor)
 	river.show_frame(p,real)
@@ -474,14 +520,29 @@ func _process(dt: float) -> void:
 		display(minf(dt,0.12))
 
 func check_release() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.has("--verify-storage"):
+		await get_tree().process_frame
+		var stage := args[args.find("--verify-storage") + 1] if args[-1] != "--verify-storage" else ""
+		var valid := preload("res://storage_probe.gd").verify(stage)
+		await get_tree().process_frame
+		print("PRIEHRADA storage ",stage," ",valid)
+		get_tree().quit(0 if valid else 1)
+		return
 	var pilot := Pilot.new()
 	p.voyage()
 	cfg.difficulty = 1
-	invoke("start")
+	var night := args.has("--verify-night")
+	if night:
+		invoke("night")
+		invoke("night_start")
+		pilot.route_choice = Patrol.Watch.SIREN
+	else:
+		invoke("start")
 	var stages := 0
 	for batch in 288:
 		for j in 59:
-			stages |= 1 << p.index()
+			stages |= 1 << (p.index()%8)
 			if p.state in [Patrol.DEAD,Patrol.WON]:
 				break
 			pilot.poll(p)
@@ -490,8 +551,8 @@ func check_release() -> void:
 		await get_tree().process_frame
 		if p.state in [Patrol.DEAD,Patrol.WON]:
 			break
-	var valid := stages == 255 and ui.page=="won" and p.fallen==41 and p.valves==8 and p.hauled==8 and p.returned>0 and ui.overflow==0
-	print("PRIEHRADA release ",valid," lang ",cfg.t("sk","en")," steps ",pilot.age,
+	var valid := stages == 255 and ui.page=="won" and p.fallen==(52 if night else 41) and p.valves==8 and p.hauled==8 and p.returned>0 and ui.overflow==0
+	print("PRIEHRADA night " if night else "PRIEHRADA release ",valid," lang ",cfg.t("sk","en")," steps ",pilot.age,
 		" machines ",p.fallen," valves ",p.valves," buoys ",p.hauled," score ",p.total,
 		" returns ",p.returned," overflow ",ui.overflow)
 	get_tree().quit(0 if valid else 1)

@@ -8,6 +8,10 @@ const LIGHTS := [
 	[Color("2e6876"), Color("518295"), Color("7aaced"), Color("bad5df")],
 	[Color("4e7577"), Color("758d93"), Color("a4b7bf"), Color("d2cabe")],
 	[Color("425e7a"), Color("6b7b92"), Color("b2a1a1"), Color("ffd8b1")],
+	[Color("172f50"), Color("354561"), Color("655774"), Color("ba686b")],
+	[Color("172e45"), Color("324260"), Color("4c6077"), Color("647996")],
+	[Color("152c4b"), Color("233b5b"), Color("2f5076"), Color("345d88")],
+	[Color("272f50"), Color("494d6a"), Color("925d76"), Color("d98b86")],
 ]
 const LEAVES := [Color("175d58"), Color("25705e"), Color("437862"), Color("32685b"), Color("57865f")]
 const CENTRE := Vector3(0, 0, -26)
@@ -29,6 +33,8 @@ func run(parent: Node3D, sector: int) -> void:
 	paint.vertex_color_use_as_albedo = true
 	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if sector >= 4:
+		paint.albedo_color = Color("acbede") if sector == 7 else Color("829ebd")
 	hills.build(parent, paint, "Gorge", false)
 	wisps.build(parent, paint, "Clouds", false)
 
@@ -118,6 +124,9 @@ func cloud(p: Vector3, theta: float, scale: float, sector: int) -> void:
 	var outward := Vector3(sin(theta), 0, cos(theta))
 	var light := Color("fbf6e5") if sector < 3 else Color("ffddc3")
 	var shade := Color("e1ece9") if sector < 3 else Color("e7b5ab")
+	if sector >= 4:
+		light = Color("fc947c") if sector == 7 else Color("455572")
+		shade = Color("8b546b") if sector == 7 else Color("242f50")
 	for i in 6:
 		var radius := scale * rng.randf_range(0.57, 1.04)
 		var centre := p + flank * scale * (i * 0.91 - 2.4) + outward * rng.randf_range(0, 6)

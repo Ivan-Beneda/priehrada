@@ -36,8 +36,8 @@
     document.documentElement.lang = en ? 'en' : 'sk';
     document.title = t('Priehrada · Brezová', 'Spillway · Brezová');
     document.querySelector('meta[name=description]').content = t(
-      'Priehrada. Oprav čerpadlá v Brezovej a otvor plavebnú dráhu. Strieľačka z vlastného pohľadu s kampaňou pre jedného hráča.',
-      'Spillway. Restart the pumps at Brezová and open the ferry channel. A first-person single-player campaign.'
+      'Priehrada. Dve kampane pre jedného hráča. Obnov prievoz cez deň a v Nočnej smene nájdi posádku pod hrádzou.',
+      'Spillway. Two single-player campaigns. Restore the ferry by day, then find the missing crew on Night Watch.'
     );
     show(by('name'), t('Priehrada','Spillway'));
     show(by('site'), t('Vodné dielo  /  Brezová','Brezová  /  Hydro station'));
@@ -195,7 +195,7 @@
     const changed = mode !== state.screen;
     mode = state.screen;
     for (const id of ['screen','lang','armour','part','bots','switches','buoys','shots','returns',
-      'down','muted','touch','saved','focus','guard','motion','services','state']) {
+      'down','muted','touch','saved','focus','guard','motion','services','state','session','nightBest','night','kit','route','relay']) {
       const value = String(state[id]);
       if (document.body.dataset[id] !== value) document.body.dataset[id] = value;
     }

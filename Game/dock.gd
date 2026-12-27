@@ -10,7 +10,7 @@ const END := -56.0
 const WIDTH := 2.6
 const RADIUS := 0.39
 const STEP := 0.29
-const GATES := [4.1, -6.0, 1.41, 0.0]
+const GATES := [4.1, -6.0, 1.41, 0.0, -4.8, 2.3, -3.8, 0.0]
 const LOOP := 8.44
 const SPAN := 2.37
 const HEIGHT := 3.15
@@ -21,12 +21,20 @@ const LEVERS := [
 	[Vector3(8, 0, -18.7), Vector3(-7, 0, -51.6)],
 	[Vector3(-LOOP, HEIGHT, -17.9), Vector3(LOOP, HEIGHT, -50.9)],
 	[Vector3(6, 0, -18.5), Vector3(-8.1, 0, -51.5)],
+	[Vector3(-5.4, 0, -17.31), Vector3(5.5, 0, -51.2)],
+	[Vector3(-5.8, 0, -17.38), Vector3(0, 0, -51.8)],
+	[Vector3(7.7, 0, -17.6), Vector3(-7.3, 0, -51.49)],
+	[Vector3(-8.3, 0, -17.96), Vector3(8.7, 0, -51.9)],
 ]
 const BUOYS := [
 	[Vector3(11.6, 2.67, -12.6), Vector3(-11.6, 2.67, -45.6)],
 	[Vector3(-11.6, 2.67, -12.6), Vector3(11.6, 2.67, -45.6)],
 	[Vector3(LOOP, 1.01, -10.73), Vector3(-LOOP, 1.01, -43.73)],
 	[Vector3(-11.6, 1.01, -11.2), Vector3(11.6, 1.01, -39.4)],
+	[Vector3(11.6, 2.67, -12.6), Vector3(-11.6, 2.67, -45.6)],
+	[Vector3(-10.6, 1.01, -12.15), Vector3(10.73, 1.01, -42.1)],
+	[Vector3(11.31, 1.01, -13.1), Vector3(-11.6, 2.67, -45.6)],
+	[Vector3(10.11, 1.01, -7.21), Vector3(-10.77, 1.01, -48.4)],
 ]
 
 class Plinth:
@@ -56,7 +64,7 @@ func _init(number: int = 0) -> void:
 	for i in 2:
 		var z := -33.0 * i
 		var side := signf(beacons[i].x)
-		if sector < 2:
+		if beacons[i].y > 2.0:
 			# Reach these galleries from either the stairs or the crate.
 			add("deck", 11.6 * side, z - 11.7, 4.1, 8.0, 1.8)
 			for j in 8:
@@ -110,6 +118,54 @@ func _init(number: int = 0) -> void:
 				add("drum", 6.6, z - 7.5, 2.98, 2.98, 2.78)
 				add("block", -8.9, z - 14.7, 3.78, 1.18, 1.12)
 				add("crate", 7.1, z - 16.7, 2.03, 1.94, 1.28)
+			8:
+				add("crate", -7.2, z - 4.7, 3.84, 1.91, 1.31)
+				add("crate", -9.83, z - 4.7, 1.38, 1.91, 2.46)
+				add("pump", 4.68, z - 6.1, 3.18, 3.46, 2.61)
+				add("block", -3.32, z - 10.96, 4.93, 1.14, 1.12)
+				add("drum", 3.13, z - 14.2, 3.58, 3.58, 2.34)
+			9:
+				add("drum", 7.22, z - 4.79, 3.96, 3.96, 2.47)
+				add("crate", 2.43, z - 6.13, 1.9, 1.91, 1.49)
+				add("pump", -4.29, z - 8.67, 3.67, 3.2, 2.52)
+				add("crate", 7.31, z - 12.22, 3.32, 2.18, 2.07)
+				add("block", -1.32, z - 14.81, 3.59, 1.37, 1.09)
+			10:
+				add("pump", -4.18, z - 5.2, 3.91, 3.83, 2.31)
+				add("drum", 7.12, z - 5.78, 4.04, 4.04, 2.63)
+				add("crate", -6.21, z - 10.18, 2.45, 1.72, 1.47)
+				add("block", 4.87, z - 12.31, 3.88, 1.66, 1.28)
+				add("pump", 9.18, z - 15.92, 3.91, 3.96, 2.44)
+			11:
+				add("drum", -6.0, z - 4.7, 3.44, 3.44, 2.67)
+				add("drum", 6.0, z - 4.7, 3.44, 3.44, 2.67)
+				add("block", 0.0, z - 9.73, 3.68, 1.26, 1.01)
+				add("crate", -10.9, z - 10.53, 2.13, 1.62, 1.57)
+				for s in [-1, 1]:
+					add("block", s * 6.0, z - 13.6, 1.51, 1.27, 1.37)
+			12:
+				add("block", 0.15, z - 4.67, 3.87, 1.72, 1.18)
+				add("pump", 6.35, z - 6.4, 3.76, 3.16, 2.26)
+				add("drum", -9.63, z - 8.62, 3.56, 3.56, 2.53)
+				add("crate", -4.46, z - 13.49, 3.94, 1.88, 1.79)
+				add("block", -1.97, z - 16.1, 2.18, 1.08, 1.23)
+			13:
+				add("block", -4.6, z - 4.72, 3.21, 1.27, 1.07)
+				add("pump", 5.53, z - 4.72, 3.31, 3.76, 2.18)
+				add("drum", 0.64, z - 9.68, 4.41, 4.41, 2.88)
+				add("crate", -5.31, z - 12.4, 2.23, 2.13, 1.51)
+				add("crate", 7.03, z - 14.25, 2.38, 1.84, 2.19)
+			14:
+				add("crate", -4.74, z - 4.03, 2.58, 2.14, 1.74)
+				add("block", 0.0, z - 5.41, 3.41, 1.49, 1.13)
+				add("pump", -9.37, z - 9.14, 3.77, 3.78, 2.41)
+				add("drum", 8.22, z - 11.98, 3.39, 3.39, 2.42)
+				add("block", 1.21, z - 14.95, 4.11, 1.39, 1.19)
+			15:
+				for s in [-1, 1]:
+					add("block", s * 5.24, z - 4.19, 3.11, 1.24, 1.11)
+					add("drum", s * 8.13, z - 10.31, 3.82, 3.82, 2.64)
+					add("crate", s * 3.79, z - 15.63, 2.13, 2.08, 1.28)
 
 func add(kind: String, x: float, z: float, width: float, length: float, height: float, base := 0.0) -> void:
 	solid.append(Plinth.new(kind, Vector3(x, base + height * 0.5, z), Vector3(width, height, length)))

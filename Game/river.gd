@@ -6,10 +6,10 @@ const Rig := preload("res://rig.gd")
 const Flux := preload("res://flux.gd")
 const Works := preload("res://works.gd")
 const Horizon := preload("res://horizon.gd")
-const SKIES := [Color("2788c0"), Color("238fbc"), Color("348eb3"), Color("537caa")]
-const RIMS := [Color("e9eddc"), Color("f5edda"), Color("e9e9d8"), Color("ffd4ad")]
-const AMBIENT := [Color("a7c7da"), Color("a4c4d2"), Color("b4cfe0"), Color("c7b7bf")]
-const SUN := [Color("ffedce"), Color("fff3dc"), Color("ffe6bd"), Color("ffbf89")]
+const SKIES := [Color("2788c0"), Color("238fbc"), Color("348eb3"), Color("537caa"), Color("212955"), Color("141f42"), Color("101e43"), Color("41437f")]
+const RIMS := [Color("e9eddc"), Color("f5edda"), Color("e9e9d8"), Color("ffd4ad"), Color("e5836f"), Color("587697"), Color("496b9d"), Color("fcaa78")]
+const AMBIENT := [Color("a7c7da"), Color("a4c4d2"), Color("b4cfe0"), Color("c7b7bf"), Color("718ec5"), Color("718db8"), Color("6282b4"), Color("988cb6")]
+const SUN := [Color("ffedce"), Color("fff3dc"), Color("ffe6bd"), Color("ffbf89"), Color("ffa267"), Color("a6c4df"), Color("91bff8"), Color("ff9f66")]
 
 var lens := Camera3D.new()
 var light := DirectionalLight3D.new()
@@ -22,6 +22,11 @@ var house: Works
 var wheels: Array[Rig] = []
 var rescue: Array[Rig] = []
 var boat: Rig
+var crew: Array[Rig] = []
+var tow: Rig
+var lantern: Rig
+var halo: OmniLight3D
+var dark := false
 var fine := true
 var fov := 66.0
 var clock := 0.0
@@ -74,14 +79,41 @@ func prepare(p: Patrol) -> void:
 	house.run(level, p.dock)
 	Horizon.new().run(level, p.sector)
 	var s := p.sector
+	dark = p.upstream()
+	lantern = null
+	halo = null
+	if dark:
+		lantern = Rig.new(level, "lucerna")
+		halo = OmniLight3D.new()
+		halo.omni_range = 6.85
+		halo.light_energy = 1.46
+		halo.light_color = Color("ffc37d")
+		level.add_child(halo)
+		for j in 2:
+			var spot := OmniLight3D.new()
+			spot.light_color = Color("ffaf5d") if j == 0 else Color("75e4ef")
+			spot.light_energy = 1.63 if s == 5 else 1.23
+			spot.omni_range = 10.36
+			spot.position = p.dock.stations[j] + Vector3(0, 3.65, 1.54)
+			level.add_child(spot)
 	var sun := Vector3(-0.74 * house.high_wall, 0.91 - 0.129 * s, 0.57)
 	if s == 3:
 		sun = Vector3(-0.46, 0.34, -0.95)
+	if dark:
+		sun = Vector3(-0.49, 0.46, -0.96) if s == 4 else Vector3(0.43, 0.72, -0.79)
+		if s == 7:
+			sun = Vector3(-0.51, 0.27, -0.98)
+	light.light_energy = 0.481 if dark else 0.78
 	light.look_at(-sun, Vector3.UP)
 	light.light_color = SUN[s]
 	sky.set_shader_parameter("zenith", SKIES[s])
 	sky.set_shader_parameter("low", RIMS[s])
 	sky.set_shader_parameter("sun", sun.normalized())
+	sky.set_shader_parameter("night", dark)
+	sky.set_shader_parameter("high", SUN[s] if dark else Color(0.99,0.956,0.836))
+	atmosphere.environment.fog_depth_begin = 9 if dark else 20
+	atmosphere.environment.fog_depth_end = 264 if dark else 345
+	atmosphere.environment.fog_density = 0.68 if dark else 0.81
 	atmosphere.environment.ambient_light_color = AMBIENT[s]
 	atmosphere.environment.fog_light_color = RIMS[s]
 	for j in 2:
@@ -92,13 +124,19 @@ func prepare(p: Patrol) -> void:
 		buoy.root.position = p.dock.beacons[j]
 		rescue.append(buoy)
 	boat = Rig.new(level, "prievoz")
+	crew.clear()
+	tow = null
+	if p.sector == 7:
+		for i in 2:
+			crew.append(Rig.new(boat.root, "merac"))
+		tow = Rig.new(level, "cln")
 	quality(fine)
 
 func quality(detail: bool) -> void:
 	fine = detail
 	light.shadow_enabled = fine
 	if atmosphere.environment:
-		atmosphere.environment.ambient_light_energy = 0.61 if fine else 0.76
+		atmosphere.environment.ambient_light_energy = 0.67 if dark else 0.61 if fine else 0.76
 	if house:
 		house.detail(fine)
 
@@ -119,13 +157,26 @@ func fleet(p: Patrol) -> void:
 		buoy.position.y = p.dock.beacons[i].y + 0.072 * sin(clock * 2.19 + i)
 		buoy.rotation.y = 0.43 * clock
 	var z := -31.4 + 0.81 * sin(clock * 0.46)
-	boat.root.visible = p.sector == 3 or p.sector == 0
+	if lantern:
+		lantern.escort(p, clock)
+		halo.visible = lantern.root.visible and fine
+		halo.position = lantern.root.position + Vector3.UP * 0.63
+	boat.root.visible = p.sector in [0, 3, 6, 7]
 	var x := house.high_wall * -31.4
 	if p.state == Patrol.ARRIVAL or p.state == Patrol.WON:
 		z = lerpf(-31.4, -15.62, smoothstep(0, 5.91, p.ending_time))
 		x = lerpf(-31.4, -28.98, smoothstep(0, 5.91, p.ending_time))
 	boat.root.position = Vector3(x, -4.13 + 0.086 * sin(clock * 1.98), z)
 	boat.root.rotation = Vector3(0.026 * sin(clock * 1.81), 0.19, 0.034 * cos(clock * 1.28))
+	if tow:
+		var arriving := p.state in [Patrol.ARRIVAL, Patrol.WON]
+		var ending := p.watch.ending(p.hauled)
+		for i in crew.size():
+			crew[i].root.visible = arriving and ending > 0
+			crew[i].crewman(i, 0.0 if p.reduced else clock)
+		tow.root.visible = arriving and ending == 3
+		tow.root.position = boat.root.position + Vector3(-1.41, 0.061+sin(clock*2.39)*0.13, -7.11)
+		tow.root.rotation = Vector3(sin(clock*1.3)*0.047,0.18+0.12*cos(clock*1.31),sin(clock*1.16)*0.033)
 
 func pose(p: Patrol) -> void:
 	var size := get_viewport().get_visible_rect().size
@@ -148,9 +199,20 @@ func pose(p: Patrol) -> void:
 		lens.fov = 46.0
 		lens.position = Vector3(-35.42, -0.75, -7.38)
 		lens.look_at(boat.root.position + Vector3.UP * 1.27)
+		if dark:
+			var far := 0.0 if p.reduced else smoothstep(0, 5.5, p.ending_time)
+			lens.position = Vector3(-38.73 - 1.4*far, 0.38 + 2.7*far, -11.24 + 1.51*far)
+			lens.fov = 44.0
+			var retrieval := p.watch.ending(p.hauled) == 3
+			if retrieval and ratio >= 1.147:
+				lens.position += Vector3(-5.47, 1.4, 0.81)
+			lens.look_at(boat.root.position + Vector3(0, 1.63, -2.52 if retrieval and ratio >= 1.147 else -0.81))
 		if p.state == Patrol.WON:
 			if ratio < 1.147:
-				lens.look_at(boat.root.position - Vector3.UP * 1.91)
+				lens.position = boat.root.position + Vector3(-18.53, 5.84, 9.79)
+				lens.fov = 48.0
+				lens.look_at(boat.root.position + Vector3.UP*1.37)
+				lens.rotate_object_local(Vector3.RIGHT, -0.324)
 			else:
 				lens.rotate_y(0.268)
 	else:

@@ -1,4 +1,4 @@
-extends "res://berth.gd"
+extends "res://afterdark.gd"
 ## Walkable surfaces, industrial cover and mechanical transitions.
 
 const BRIDGE := Color("327973")
@@ -20,7 +20,7 @@ func run(root: Node3D, model: Dock) -> void:
 	parent = root
 	dock = model
 	sector = dock.sector
-	high_wall = 1 if sector in [0, 3] else -1
+	high_wall = 1 if sector in [0, 3, 4, 6, 7] else -1
 	stone.shader = preload("res://shaders/concrete.gdshader")
 	water.shader = preload("res://shaders/water.gdshader")
 	fall.shader = water.shader
@@ -31,7 +31,13 @@ func run(root: Node3D, model: Dock) -> void:
 	poster.vertex_color_use_as_albedo = true
 	poster.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	poster.cull_mode = BaseMaterial3D.CULL_DISABLED
-	if sector == 3:
+	if sector >= 4:
+		water.set_shader_parameter("deep", Color("102b46"))
+		water.set_shader_parameter("shallow", Color("276388"))
+		water.set_shader_parameter("wash", Color("ffcb93") if sector == 7 else Color("81c1d9"))
+		stone.set_shader_parameter("wet", true)
+		upstream()
+	elif sector == 3:
 		marina()
 	else:
 		turbine_house()

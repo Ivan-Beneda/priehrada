@@ -12,7 +12,7 @@ func _draw() -> void:
 		menu()
 
 func logbook() -> void:
-	var player := page in ["title","confirm","won"]
+	var player := page in ["title","confirm","won","night","night_confirm"]
 	if not player:
 		block(0,0,w,h,Color("08202b66"))
 	if narrow:
@@ -80,14 +80,21 @@ func foot() -> void:
 		legend = t("Esc zruší nové priradenie.","Esc cancels reassignment.")
 	elif not cfg.writable:
 		legend = t("Lokálne uloženie nie je dostupné.","Local saving is unavailable.")
+	elif page == "night_confirm" and not cfg.night_slot.is_empty():
+		legend = cfg.code(cfg.night_slot.part) + "    " + cfg.mode(cfg.night_slot.level) + "    " + cfg.outfit(cfg.night_slot.kit)
+	elif page == "night":
+		var record: int = cfg.night_best[cfg.difficulty]
+		legend = t("NOČNÝ REKORD   ","NIGHT RECORD   ") + str(record) if record else t("SAMOSTATNÉ ULOŽENIE","SEPARATE CHECKPOINT")
 	elif page == "title" and cfg.best[cfg.difficulty] > 0:
 		legend = t("NAJLEPŠIE SKÓRE   ","HIGH SCORE   ") + str(cfg.best[cfg.difficulty])
+	elif page == "won" and p.upstream():
+		legend = t("NOČNÝ REKORD   ","NIGHT RECORD   ") + str(cfg.night_best[p.level])
 	elif page in ["pause", "won"]:
 		legend = cfg.duration(p.tick_time) + "     " + cfg.mode(p.level).to_upper() + "     " + str(p.total) + t(" BODOV"," POINTS")
 	elif page == "title" and not cfg.slot.is_empty():
 		legend = t("ULOŽENÉ   ","SAVED   ") + cfg.code(int(cfg.slot.part)) + "   " + cfg.mode(int(cfg.slot.level)).to_upper()
 	write(sheet_x,y,legend,14,MIST,MONO,LEFT,sheet_w-65)
-	write(sheet_x+sheet_w,y,"1.0.0",13,STEEL,MONO,RIGHT,53)
+	write(sheet_x+sheet_w,y,"1.1.0",13,STEEL,MONO,RIGHT,53)
 
 func draw_row(index: int, r: Rect2) -> void:
 	var item_data := rows[index]
@@ -97,7 +104,7 @@ func draw_row(index: int, r: Rect2) -> void:
 	var height := r.size.y
 	var cy := y+height*0.5
 	var focus := selection == index
-	var hot := index == 0 and page in ["title","pause","dead","won"]
+	var hot := index == 0 and page in ["title","pause","dead","won","night"]
 	var font_size := clampf(height*.50,18.0,28.0)
 	var fg := INK if focus else WHITE
 	var secondary := INK if focus else BRASS
@@ -157,7 +164,7 @@ func menu() -> void:
 			y+=spacing
 		y+=7
 	if not result.is_empty():
-		var spacing := minf((last-y-103)/3.0,76)
+		var spacing := minf((last-y-rows.size()*44-9)/3.0,76)
 		for j in result.size():
 			var left := sheet_x + (j % 2)*sheet_w*.5
 			var yy := y + (j >> 1)*spacing

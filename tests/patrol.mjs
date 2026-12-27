@@ -6,8 +6,13 @@ import { serve } from '../server.mjs';
 
 // The same Wasm and PCK as a regular visit. In this isolated browser
 // session only, supply the desktop verification switch at engine startup.
-for (const [language,width,height,touch] of [['sk',640,384,false],['en',390,810,true]]) {
-  test('WebAssembly campaign · '+language+' · '+width+'×'+height,{timeout:350000},async t=>{
+for (const [language,width,height,touch,night] of [
+  ['sk',640,384,false,false], ['en',390,810,true,false],
+  ['en',720,414,false,true], ['sk',390,810,true,true]
+]) {
+  const marker = night ? 'night' : 'release';
+  const flag = night ? '--verify-night' : '--verify-patrol';
+  test('WebAssembly '+marker+' campaign · '+language+' · '+width+'×'+height,{timeout:350000},async t=>{
     const server = await serve();
     t.after(()=>server.close());
     const base = 'http://127.0.0.1:'+server.address().port+'/play/priehrada/';
@@ -22,7 +27,7 @@ for (const [language,width,height,touch] of [['sk',640,384,false],['en',390,810,
     assert.equal(loader.split('args:[],').length,2);
     await page.route(base+'player.js',route=>route.fulfill({
       contentType:'text/javascript',
-      body:loader.replace('args:[],',"args:['--','--verify-patrol'],")
+      body:loader.replace('args:[],',"args:['--','"+flag+"'],")
     }));
     const errors = [];
     page.on('console',message=>{
@@ -32,15 +37,16 @@ for (const [language,width,height,touch] of [['sk',640,384,false],['en',390,810,
     page.on('requestfailed',request=>errors.push(request.url()));
     const [report] = await Promise.all([
       page.waitForEvent('console',{
-        predicate:message=>message.text().includes('PRIEHRADA release '),
+        predicate:message=>message.text().includes('PRIEHRADA '+marker+' '),
         timeout:310000
       }),
       page.goto(base+'?lang='+language)
     ]);
     const result = report.text();
-    assert(result.includes('release true lang '+language),result);
-    assert(result.includes('machines 41 valves 8 buoys 8'),result);
-    assert(result.includes('score 18555 returns 28 overflow 0'),result);
+    assert(result.includes(marker+' true lang '+language),result);
+    assert(result.includes('machines '+(night ? 52 : 41)+' valves 8 buoys 8'),result);
+    if (night) assert.match(result,/score [1-9]\d{4} returns [1-9]\d* overflow 0/);
+    else assert(result.includes('score 18555 returns 28 overflow 0'),result);
     assert.deepEqual(errors,[]);
   });
 }

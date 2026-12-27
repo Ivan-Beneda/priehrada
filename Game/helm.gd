@@ -204,6 +204,8 @@ func magnet(p: Patrol, dt: float) -> void:
 	var targets: Array[Vector3] = []
 	if p.dynamo > 0.0:
 		targets.append(p.source())
+	if p.state == Patrol.RELAY and p.watch.tuning:
+		targets.append(p.watch.relay(p.watch.sequence[p.watch.pointer], p.yard))
 	for bot in p.bots:
 		if bot != p.captain or not p.linked():
 			targets.append(bot.pos)

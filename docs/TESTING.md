@@ -1,4 +1,8 @@
-# Kontroly verzie 1.0.0
+# Kontroly hry
+
+Výsledky z 27. decembra 2026 pre obe kampane, dva výstroje, rozdelenie napájania, závery, samostatné pokračovanie aj nové modely sú v [overení verzie 1.1.0](NIGHT.md). Nižšie je pôvodný protokol dennej hliadky.
+
+## Verzia 1.0.0
 
 Testované 19. decembra 2026 na Windows x64, Godot 4.7.2 Standard s rendererom OpenGL Compatibility. Príkazy spusti z koreňa po [importe projektu](BUILD.md). Pri opakovaní zachovaj čisté cieľové priečinky pre výstupy.
 

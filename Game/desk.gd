@@ -16,6 +16,10 @@ var sheet_w := 0.0
 var sheet_h := 0.0
 var sheet_y := 0.0
 var last_hover := -1
+var kit := Patrol.Watch.ARC
+var fieldbook_parent := "night"
+var archive_parent := "pause"
+var tape := 0
 
 func item(id: String, text: String, icon := "", value := "", cycle := false) -> void:
 	rows.append({"id":id,"text":text,"icon":icon,"value":value,"cycle":cycle})
@@ -51,12 +55,63 @@ func present(screen: String, chosen := "") -> void:
 			if not cfg.slot.is_empty():
 				item("resume",t("Pokračovať","Continue"),"go",cfg.code(int(cfg.slot.part)))
 			item("start",t("Nová hliadka","New patrol"),"go")
+			item("night",t("Nočná smena","Night Watch"),"flag",cfg.code(int(cfg.night_slot.part)) if not cfg.night_slot.is_empty() else "05–08")
 			option("difficulty",t("Náročnosť","Difficulty"),cfg.mode())
 			item("guide",t("Ako hrať","How to play"),"book")
 			item("options",t("Nastavenia","Settings"),"menu")
 			toggle_language()
 			if not OS.has_feature("web"):
 				item("quit",t("Ukončiť","Quit"),"back")
+		"night":
+			heading = t("NOČNÁ SMENA","NIGHT WATCH")
+			description = t("Pod hrádzou bliká núdzové svetlo. Doveď Lucernu k majáku a nájdi meračov.",
+				"Distress below the wall. Escort the Lantern to the lighthouse and find the survey crew.")
+			if kit == Patrol.Watch.ARC:
+				description += t(" Každý štvrtý zásah vyšle druhý výboj."," Every fourth hit arcs to another sentry.")
+			else:
+				description += t(" Úhyb chladí pušku a ruší blízke strely."," Dash to cool your rifle and clear nearby shots.")
+			if not cfg.night_slot.is_empty():
+				item("night_resume", t("Pokračovať","Continue"),"go",cfg.code(int(cfg.night_slot.part)))
+			item("night_start",t("Vyraziť","Start watch"),"go","05A")
+			option("kit",t("Výstroj","Kit"),cfg.outfit(kit))
+			option("difficulty",t("Náročnosť","Difficulty"),cfg.mode())
+			item("fieldbook",t("Nočná príručka","Night manual"),"book")
+			item("guide",t("Ovládanie","Controls"),"aim")
+			back()
+		"night_confirm":
+			heading = t("ODZNOVA?","START OVER?")
+			description = t("Nová smena nahradí rozhranú nočnú trasu. Denná hliadka ostane uložená.",
+				"This replaces the current night checkpoint. Your day patrol stays saved.")
+			item("back", t("Ponechať postup","Keep checkpoint"),"back")
+			item("night_new", t("Nová smena","New watch"),"go",cfg.mode())
+		"fieldbook":
+			heading = t("NOČNÁ SMENA","NIGHT WATCH")
+			description = t("Získaj všetkých osem pások z bójí a Nina obnoví spojenie.",
+				"Recover all eight buoy tapes so Nina can restore the radio link.")
+			help = [
+				["fire",t("Ihla opravuje stroje cez zelený lúč.","Needles heal sentries along the green beam.")],
+				["hop",t("Vybehni z kruhu pod náložou Volavky.","Move out of a Heron's marked circle.")],
+				["aim",t("Traf relé v poradí na paneli.","Shoot the relays in the order shown.")],
+				["buoy",t("Zostaň v kruhu Lucerny. Uvoľni jej cestu.","Stay by the Lantern. Clear the path ahead.")],
+				["use",t("V tuneli zapoj stavidlá alebo sirénu.","Power the gates or the siren in the gallery.")],
+				["guard",t("Najprv znič sprievod Strážcu.","Take out Lock Keeper's escort first.")]]
+			back()
+		"archive":
+			heading = t("PÁSKY Z BÓJÍ", "BUOY TAPES")
+			var offset := 8 if p.upstream() else 0
+			var id := tape + offset
+			description = cfg.code(id) + "   /   " + cfg.either(cfg.AREAS[id >> 1]) + "     "
+			if p.mask & (1 << id):
+				description += cfg.either(cfg.RADIO["buoy"+str(id)])
+			else:
+				description += t("Páska je stále v bóji.", "The tape is still in its buoy.")
+			for i in 4:
+				var station := offset + 2*i
+				var left := cfg.code(station) if p.mask & (1 << station) else "···"
+				var right := cfg.code(station+1) if p.mask & (1 << (station+1)) else "···"
+				help.append(["buoy", left+"     "+right+"       "+cfg.either(cfg.AREAS[station >> 1])])
+			item("tape", t("Páska","Tape"), "radio", cfg.code(id), true)
+			back()
 		"confirm":
 			heading = t("ODZNOVA?","START OVER?")
 			description = t("Nová hliadka nahradí uložený postup.","Starting a new patrol replaces the current checkpoint.")
@@ -66,10 +121,15 @@ func present(screen: String, chosen := "") -> void:
 			heading = t("PRESTÁVKA","PAUSED")
 			description = chapter + "    /    " + cfg.task(p)
 			item("continue", t("Pokračovať","Continue"), "go")
+			item("archive", t("Pásky z bójí","Buoy tapes"), "buoy",str(p.hauled)+"/8")
 			item("guide",t("Ako hrať","How to play"),"book")
 			item("options",t("Nastavenia","Settings"),"menu")
 			item("retry", t("Znova od rozvádzača","Restart section"),"flag",cfg.code(p.index()))
 			item("home", t("Späť do menu","Return to menu"),"back")
+			if not cfg.writable:
+				description += t("    Uloženie zlyhalo.","    Save failed.")
+			elif p.upstream():
+				description += t("    Úsek je uložený.","    Section saved.")
 		"dead":
 			heading = t("VÝPADOK","OFFLINE")
 			description = chapter + t("   /   Štít nevydržal. Pokračuj od posledného bodu.","   /   Armour depleted. Retry from your last checkpoint.")
@@ -80,6 +140,9 @@ func present(screen: String, chosen := "") -> void:
 		"won":
 			heading = t("HOTOVO","ALL CLEAR")
 			description = t("Všetkých osem čerpadiel beží. Prievoz opäť premáva.","All eight pumps are online. The ferry is running again.")
+			if p.upstream():
+				heading = cfg.closing(p)
+				description = cfg.epilogue(p)
 			var accuracy := roundi(p.struck*100.0/maxi(1,p.shots))
 			result = [
 				[t("Skóre","Score"),str(p.total)],
@@ -90,7 +153,11 @@ func present(screen: String, chosen := "") -> void:
 				[t("Bez poškodenia","Pristine"),str(p.perfect)+"/8"]
 			]
 			item("home",t("Späť do menu","Return to menu"),"go")
-			item("start", t("Nová hliadka","New patrol"),"flag",cfg.mode())
+			item("archive", t("Pásky z bójí","Buoy tapes"), "buoy",str(p.hauled)+"/8")
+			if p.upstream():
+				item("night",t("Nočná smena","Night Watch"),"flag",cfg.mode())
+			else:
+				item("start", t("Nová hliadka","New patrol"),"flag",cfg.mode())
 		"guide":
 			heading = t("AKO HRAŤ","HOW TO PLAY")
 			description = t("Prvú hliadku prebudí pohyb alebo výstrel.","Move or fire to wake the first patrol.")
@@ -120,6 +187,8 @@ func present(screen: String, chosen := "") -> void:
 					["use",t("Pri kolese stlač ","At the wheel press ") + cfg.key("use") + t(". Prejdi cez most.",". Cross the bridge.")],
 					["buoy",t("Bóje opravujú pancier. P pauza, M zvuk.","Buoys repair armour. P pauses. M mutes.")]]
 			item("tips",t("Stroje a taktika","Sentries and tactics"),"book")
+			if p.upstream():
+				item("fieldbook",t("Nočná príručka","Night manual"),"book")
 			back()
 		"tips":
 			heading = t("TAKTIKA","TACTICS")
@@ -218,6 +287,8 @@ func report() -> Dictionary:
 		text += " " + tip[1]
 	for part in result:
 		text += " " + part[0] + " " + part[1] + "."
+	if page == "night" and cfg.night_best[cfg.difficulty] > 0:
+		text += t(" Nočný rekord "," Night record ") + str(cfg.night_best[cfg.difficulty]) + "."
 	var title := heading
 	var message := ""
 	if page == "play":
@@ -229,4 +300,5 @@ func report() -> Dictionary:
 		"actions":actions,"armour":ceili(p.armour),"bots":p.bots.size(),"part":p.index(),
 		"switches":p.valves,"buoys":p.hauled,"shots":p.shots,"returns":p.returned,"down":p.fallen,
 		"muted":cfg.mute,"touch":helm.touch,"saved":not cfg.slot.is_empty(),"focus":helm.focus,
+		"session":not cfg.night_slot.is_empty(),"nightBest":cfg.night_best[cfg.difficulty],"night":p.upstream(),"kit":p.watch.kit,"route":p.watch.route,"relay":p.watch.pointer,
 		"guard":p.guard,"motion":not cfg.still,"services":p.servicing,"state":p.state}

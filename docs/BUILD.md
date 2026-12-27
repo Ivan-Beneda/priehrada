@@ -1,4 +1,4 @@
-# Zostavenie Priehrady 1.0.0
+# Zostavenie Priehrady 1.1.0
 
 Pre hranie v editore otvor [Game/project.godot](../Game/project.godot). Nasledujúci postup je pre **distribučné balíky**. Spúšťaj ho z koreňa čistej pracovnej kópie. Potrebuješ Godot Standard 4.7.2 s exportnými šablónami rovnakého vydania a Python 3.11 alebo novší. Príkazy predpokladajú prístup ku konzolovej verzii Godotu pod názvom `godot`.
 
@@ -20,10 +20,10 @@ Pri chybe zastav ďalšie kroky. [Skript licencií](../Game/tests/notices.gd) vy
 
 ## Windows x64
 
-V `dist/Priehrada-Windows-1.0.0.zip` sú štyri súbory. Spustiteľný program číta externý balík PCK, [krátky návod](START.txt) je v slovenčine aj angličtine a `THIRD-PARTY.txt` obsahuje licencie. Export vychádza z [postupu Godotu pre Windows](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_windows.html).
+V `dist/Priehrada-Windows-1.1.0.zip` sú štyri súbory. Spustiteľný program číta externý balík PCK, [krátky návod](START.txt) je v slovenčine aj angličtine a `THIRD-PARTY.txt` obsahuje licencie. Export vychádza z [postupu Godotu pre Windows](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_windows.html).
 
 ```powershell
-$zip = 'dist/Priehrada-Windows-1.0.0.zip'
+$zip = 'dist/Priehrada-Windows-1.1.0.zip'
 $expected = (Get-Content -Raw -LiteralPath "$zip.sha256").Split(' ')[0]
 if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $expected) {
     throw 'Kontrolný súčet sa nezhoduje'
@@ -65,6 +65,8 @@ Pokiaľ hostiteľ používa `sandbox`, na uzamknutie kurzora potrebuje rám povo
 
 ## Uložené údaje
 
+Od verzie 1.1.0 obsahuje miestny súbor [dve pozície a dve sady rekordov](../Game/settings.gd). Staršia denná pozícia aj nastavenia sa načítajú bez prevodu. Chybnú pozíciu hra vynechá, pokiaľ je samotný súbor stále čitateľný. Súbor nad 8 192 bajtov alebo poškodený JSON sa pri spustení nenačíta.
+
 [Hra](../Game/settings.gd) zapisuje `user://brezova-1.json`. V systéme Windows ho Godot štandardne umiestni do `%APPDATA%\Godot\app_userdata\Priehrada` a na webe používa lokálny priestor prehliadača. [Dokumentácia dátových ciest](https://docs.godotengine.org/en/stable/tutorials/io/data_paths.html) popisuje rozdiely medzi platformami. Blokované úložisko, súkromné okno alebo vymazanie údajov webu môžu znemožniť pokračovanie po zatvorení stránky.
 
-Pri preberaní novej verzie enginu skontroluj aj [licenčné pokyny Godotu](https://docs.godotengine.org/en/stable/about/complying_with_licenses.html). Odkazy v dokumentácii boli konzultované 19. decembra 2026. Údaje o verzii sa vzťahujú na testované zostavy.
+Pri preberaní novej verzie enginu skontroluj aj [licenčné pokyny Godotu](https://docs.godotengine.org/en/stable/about/complying_with_licenses.html). Odkazy v dokumentácii boli konzultované 19. decembra 2026. Údaje o verzii sa vzťahujú na testované zostavy. Pri príprave 1.1.0 boli 27. decembra 2026 znovu skontrolované odkazy na export pre web a Windows a na dátové cesty.

@@ -1,8 +1,8 @@
 {
   "name": "priehrada",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "First-person hydro station rescue with a pulse inductor, return field and four pairs of playable yards",
+  "description": "Two first-person campaigns on a hydro station, with a pulse inductor, a field escort and four night endings",
   "type": "module",
   "engines": { "node": ">=24" },
   "scripts": {

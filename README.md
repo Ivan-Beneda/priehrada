@@ -1,14 +1,33 @@
 # Priehrada · Spillway
 
-Búrka vyradila čerpadlá v Brezovej. Na druhom brehu čaká prievoz. Zober servisnú pušku, prejdi štyri časti vodného diela a spusti osem rozvádzačov.
+Búrka odstavila čerpadlá v Brezovej. Na druhom brehu čaká prievoz. Keď sa zotmie, pod hrádzou začnú blikať dve svetlá.
+
+Vyber si **Novú hliadku** alebo **Nočnú smenu**. Každá zavedie hráča do štyroch oblastí s ôsmimi pracoviskami. Smenu môžeš spustiť aj bez dohrania prvej trasy.
 
 [Hrať v prehliadači](https://ivan-beneda.vezen.chatgpt.site/?p=priehrada) · [Stiahnuť verziu pre Windows x64](https://github.com/Ivan-Beneda/priehrada/releases/latest)
 
-![Streľba na žeriavovom dvore v Brezovej](docs/preview.webp)
+![Lucerna vedie hliadku k majáku pri rannom svetle](docs/majak.webp)
 
 **3D strieľačka pre jedného hráča** · Godot 4.7.2 · Windows x64 a web · po slovensky aj po anglicky
 
 [Quick start in English / Návod pre Windows](docs/START.txt) · [Zostavenie a web](docs/BUILD.md) · [Technické poznámky](docs/DESIGN.md) · [Overenie](docs/TESTING.md) · [Záznam hry](docs/MEDIA.md)
+
+## Nočná smena · Night Watch
+
+V [Suchom doku](docs/rele.webp) najprv odstav stroje. Po poslednom výstrele sa rozsvietia relé. Strieľaj do čísiel podľa podčiarknutého políčka vľavo hore. Pomýlil si sa? Správne zásahy ostanú započítané.
+
+| Voľba | Čo sa v hre zmení |
+| --- | --- |
+| Oblúk | Každý štvrtý zásah vyšle druhý výboj na blízky stroj. Ak je sám, dostane zásah navyše. |
+| Ventil | Úhyb schladí pušku, zastaví blízke strely a na okamih vyradí stroje v tvojom dosahu. |
+| Ľavý pult v tuneli | Stavidlá utíšia nárazy vody na ďalších troch pracoviskách. Meračov môže Nina zavolať cez záznamy z bójí. |
+| Pravý pult v tuneli | Siréna varuje ľudí pri hrádzi. Na viadukte aj pod majákom musíš preskakovať vlny. |
+
+[Lucerna](docs/lucerna.webp) značí bezpečnú trasu. Zostaň v jej kruhu a odstav stroje v ceste. Ak sa vzdiališ, počká. Na pracovisku [06B](docs/okruh.webp) podrž **E** pri vybranom pulte. Na dotykovej obrazovke stačí pri ňom chvíľu stáť. [Viadukt](docs/viadukt.webp) vedie k [Strážcovi](docs/strazca.webp). Vo chvíli, keď privolá sprievod, najprv odstráň menšie stroje.
+
+Na rádio treba všetkých osem pások. Prečítaš si ich v pauze. O výsledku záchrany rozhodne tvoja voľba v tuneli aj to, či sa Nine podarí obnoviť spojenie. Hra rozlišuje štyri závery.
+
+[English guide](docs/START.txt) · [Pravidlá, modely a overenie Nočnej smeny](docs/NIGHT.md)
 
 ## Prvá hliadka
 
@@ -41,11 +60,13 @@ Na dotykovej obrazovke ľavým palcom kráčaš a pravým mieriš. Ťahať môž
 
 ## Spustenie
 
-- **Windows** — rozbaľ celý `Priehrada-Windows-1.0.0.zip` a spusti `Priehrada.exe`. Súbor `Priehrada.pck` nechaj vedľa neho. Zostava nemá digitálny podpis.
+- **Windows** — rozbaľ celý `Priehrada-Windows-1.1.0.zip` a spusti `Priehrada.exe`. Súbor `Priehrada.pck` nechaj vedľa neho. Zostava nemá digitálny podpis.
 - **Lokálny web** — po [zostavení](docs/BUILD.md) spusti `node server.mjs` a otvor [slovenskú](http://127.0.0.1:4237/play/priehrada/?lang=sk) alebo [anglickú verziu](http://127.0.0.1:4237/play/priehrada/?lang=en).
 - **Zdrojový projekt** — otvor `Game/project.godot` v štandardnom Godote 4.7.2 a stlač F5. Modely, písma a zvuky sú priamo v projekte. Blender ani FFmpeg na hranie netreba.
 
-Ukladá sa začiatok poslednej časti, nastavenia a najlepší výsledok pre každú obťažnosť. Nová kampaň s existujúcou pozíciou si vypýta potvrdenie. Po dokončení sa pozícia uvoľní. Hra funguje bez účtu, neprenáša postup medzi zariadeniami a nezverejňuje výsledky.
+**Denná hliadka** a **Nočná smena** majú každá vlastný kontrolný bod a rekord pre každú obťažnosť. Hra si na zariadení zapamätá nastavenia aj začiatok posledného pracoviska. Pri nočnej trase obnoví tiež výstroj, získané pásky a po odchode z tunela zvolený okruh. Na webe vyžaduje pokračovanie rovnaký prehliadač a povolené ukladanie údajov stránky.
+
+Pri začatí rovnakej kampane odznova si hra vypýta potvrdenie. Po dokončení sa príslušná pozícia uvoľní. Hra funguje bez účtu, neprenáša postup medzi zariadeniami a nezverejňuje výsledky.
 
 Brezová je vymyslené miesto. [Zdroje modelov a zvuku](art/) a [licencie písiem](Game/notices/) sú súčasťou repozitára. Obidve zostavy obsahujú licenčné texty Godotu a použitých písiem v `THIRD-PARTY.txt`.
 

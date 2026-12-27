@@ -8,6 +8,7 @@ const Tick := 1.0 / 60.0
 
 var collect := true
 var field := true
+var route_choice := Patrol.Watch.GATES
 var walk_combat := true
 var last := -1
 var next := Vector2.INF
@@ -80,6 +81,9 @@ func gallery(p: Patrol, at: Vector2) -> Vector2:
 	return dest
 
 func destination(p: Patrol, at: Vector2) -> Vector2:
+	if p.state == Patrol.REROUTE:
+		var sw: Vector3 = Patrol.Watch.SWITCHES[route_choice - 1]
+		return path(p, at, Vector2(sw.x, sw.z + 1.62))
 	if p.sector == 2:
 		if p.state == Patrol.REPAIR:
 			return gallery(p, at)
@@ -92,7 +96,7 @@ func destination(p: Patrol, at: Vector2) -> Vector2:
 	if p.state == Patrol.REPAIR:
 		if collect:
 			var spot: Vector3 = p.dock.beacons[p.yard]
-			if p.sector == 3 and not p.rescued(p.yard):
+			if spot.y < 2.0 and not p.rescued(p.yard):
 				return path(p, at, Vector2(spot.x, spot.z))
 			var stair := Vector2(spot.x, -2.52 - p.yard * 33.0)
 			if not p.rescued(p.yard):
@@ -135,6 +139,7 @@ func target(p: Patrol) -> Patrol.Machine:
 		var cost := part.pos.distance_to(p.eye())
 		cost -= 17.0 if part.id == pivot else 0.0
 		cost += 5.2 if part.armoured() else 0.0
+		cost -= 9.0 if part.role == Patrol.Machine.MENDER else 0.0
 		cost -= 12.0 if part.role != Patrol.Machine.CROWN and p.captain else 0.0
 		if cost < least:
 			best = part
@@ -145,8 +150,13 @@ func fight(p: Patrol, at: Vector2) -> void:
 	var part := target(p)
 	var threat: Patrol.Bolt
 	var shortest := 0.53
+	var mortar := false
 	for b in p.bolts:
 		if b.returning:
+			continue
+		if b.fuse > 0:
+			if b.pos.distance_to(p.boots) < b.radius + 0.43 and b.left < 0.32:
+				mortar = true
 			continue
 		if b.ring:
 			var range_m := Vector2(p.boots.x - b.pos.x, p.boots.z - b.pos.z).length() - b.range_m
@@ -158,6 +168,8 @@ func fight(p: Patrol, at: Vector2) -> void:
 		if eta > 0.0 and eta < shortest and (intercept - eta * b.dir).length() < 1.68:
 			shortest = eta
 			threat = b
+	if mortar and p.on_ground:
+		actions |= Patrol.JUMP
 	if part:
 		pivot = part.id
 		orient(p, part.pos, 3.82)
@@ -180,6 +192,16 @@ func fight(p: Patrol, at: Vector2) -> void:
 		direct(p, search)
 		if pinned % 98 == 72:
 			actions |= Patrol.JUMP
+	elif p.watch.active():
+		pinned = 0
+		var point := Vector2(p.watch.lantern.x, p.watch.lantern.z)
+		if not part:
+			orient(p, p.watch.lantern)
+		if point.distance_to(at) > 2.43:
+			direct(p, point, 0.72)
+		if p.watch.kit == Patrol.Watch.RELIEF and p.heat > 84.0 and p.rest <= 0.0:
+			actions |= Patrol.DASH
+			direct(p, point)
 	elif walk_combat:
 		pinned = 0
 		var limit := -2.1 if p.yard == 0 else -34.54
@@ -213,12 +235,24 @@ func poll(p: Patrol) -> void:
 	history = at
 	if p.state == Patrol.DEFEND:
 		fight(p, at)
-	elif p.state in [Patrol.REPAIR, Patrol.EXIT, Patrol.CROSS]:
+	elif p.state == Patrol.RELAY:
+		var lamp := p.watch.relay(p.watch.sequence[p.watch.pointer], p.yard)
+		orient(p, lamp)
+		if not p.dock.sight(p.eye(), lamp):
+			var stand := Vector2(0.0, lamp.z + 2.85)
+			goal = path(p, at, stand)
+			direct(p, goal, 0.79)
+		elif rotation.length() < 0.021:
+			actions |= Patrol.FIRE
+	elif p.state in [Patrol.REPAIR, Patrol.EXIT, Patrol.CROSS, Patrol.REROUTE]:
 		goal = destination(p, at)
 		if at.distance_to(goal) > 0.28:
 			var ahead := route[mini(4, route.size() - 1)] if route.size() > 1 else goal
 			orient(p, Vector3(ahead.x, p.eye().y - 0.18, ahead.y), 3.1)
 			direct(p, goal, 0.86 if route.size() > 2 or at.distance_to(goal) >= 1.2 else 0.48)
+		elif p.state == Patrol.REROUTE:
+			orient(p, Patrol.Watch.SWITCHES[route_choice-1] + Vector3.UP * 1.62)
+			actions |= Patrol.USE
 		elif p.state == Patrol.REPAIR and p.nearby:
 			orient(p, p.dock.stations[p.yard] + Vector3.UP * 1.24, 2.45)
 			actions |= Patrol.USE

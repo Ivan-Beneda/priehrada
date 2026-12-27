@@ -1,5 +1,5 @@
 extends RefCounted
-## Local settings and one resumable checkpoint. Only primitive numbers,
+## Local settings and a separate checkpoint for each patrol. Only primitive numbers,
 ## booleans and known bindings are accepted from the save file.
 
 const Patrol := preload("res://patrol.gd")
@@ -42,6 +42,9 @@ var pace := 10
 var bindings := DEFAULT_KEYS.duplicate()
 var best := [0, 0, 0]
 var slot := {}
+var night_slot := {}
+var path := SAVE
+var night_best := [0,0,0]
 var allowed := false
 var writable := true
 
@@ -60,18 +63,59 @@ func key(action: String) -> String:
 		return "Medzerník"
 	return name
 
-func usable(data: Variant) -> bool:
+func number(value: Variant) -> bool:
+	return typeof(value) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(value))
+
+func whole(value: Variant, limit := 9999999) -> bool:
+	return number(value) and value >= 0 and value <= limit and value == floorf(value)
+
+func usable(data: Variant, night := false) -> bool:
 	if data is not Dictionary or not data.has_all(["part", "stats", "level", "elapsed", "retries"]):
 		return false
-	for field in ["part", "level", "elapsed", "retries"]:
-		if typeof(data[field]) not in [TYPE_INT, TYPE_FLOAT] or data[field] < 0 or data[field] > 9999999:
+	var offset := 8 if night else 0
+	if not whole(data.part, offset+7) or data.part < offset or not whole(data.level, 2):
+		return false
+	if not whole(data.retries) or not number(data.elapsed) or data.elapsed < 0 or data.elapsed > 9999999:
+		return false
+	if night:
+		if not whole(data.get("v"), 1) or data.v != 1 or not whole(data.get("kit"), Patrol.Watch.RELIEF):
 			return false
-	if data.part > 7 or data.level > 2 or data.stats is not Array or data.stats.size() != 11:
+		if not whole(data.get("route"), Patrol.Watch.SIREN) or (data.part < 12) != (data.route == 0):
+			return false
+	if data.stats is not Array or data.stats.size() != 11:
 		return false
 	for value in data.stats:
-		if typeof(value) not in [TYPE_INT, TYPE_FLOAT] or value < 0 or value > 9999999:
+		if not whole(value):
 			return false
-	return data.stats[7] < 256 and data.stats[8] <= 8 and data.stats[9] == data.part and data.stats[10] <= data.part
+	# Only buoy tapes from completed yards can be present at handover.
+	var mask := int(data.stats[7])
+	var count := 0
+	for i in range(offset, int(data.part)):
+		if mask & (1 << i):
+			mask ^= 1 << i
+			count += 1
+	var completed := int(data.part) - offset
+	return mask == 0 and data.stats[8] == count and data.stats[9] == completed and data.stats[10] <= completed
+
+func validated(value: Variant, night: bool) -> Dictionary:
+	if not usable(value, night):
+		return {}
+	# Rebuild from known fields only. JSON numbers are read as floats.
+	var clean := {"part": int(value.part), "level": int(value.level), "elapsed": float(value.elapsed),
+		"retries": int(value.retries), "stats": []}
+	for scalar in value.stats:
+		clean.stats.append(int(scalar))
+	if night:
+		clean.merge({"v": 1, "route": int(value.route), "kit": int(value.kit)})
+	return clean
+
+func scores(value: Variant) -> Array:
+	var entries := [0, 0, 0]
+	if value is Array and value.size() == entries.size():
+		for i in entries.size():
+			if whole(value[i]):
+				entries[i] = int(value[i])
+	return entries
 
 func unpack(raw: String) -> bool:
 	var loaded := JSON.new()
@@ -82,31 +126,29 @@ func unpack(raw: String) -> bool:
 		if typeof(data.get(name)) == TYPE_BOOL:
 			set(name, data.get(name))
 	for name in BOUNDS:
-		if typeof(data.get(name)) in [TYPE_FLOAT, TYPE_INT]:
-			set(name, clampi(int(data[name]), BOUNDS[name][0], BOUNDS[name][1]))
+		if number(data.get(name)):
+			set(name, int(clampf(data[name], BOUNDS[name][0], BOUNDS[name][1])))
 	if data.get("keys") is Dictionary:
 		for name in DEFAULT_KEYS:
 			var code: Variant = data.keys.get(name)
-			if typeof(code) in [TYPE_INT, TYPE_FLOAT]:
+			if whole(code, 0x01ffffff):
 				bind(name, int(code))
-	if data.get("best") is Array and data.best.size() == 3:
-		for i in 3:
-			if typeof(data.best[i]) in [TYPE_INT, TYPE_FLOAT]:
-				best[i] = clampi(int(data.best[i]), 0, 9999999)
-	if usable(data.get("slot")):
-		slot = data.slot
+	best = scores(data.get("best"))
+	night_best = scores(data.get("night_best"))
+	slot = validated(data.get("slot"), false)
+	night_slot = validated(data.get("night"), true)
 	return true
 
 func recover() -> void:
-	if not allowed or not FileAccess.file_exists(SAVE):
+	if not allowed or not FileAccess.file_exists(path):
 		return
-	var f := FileAccess.open(SAVE, FileAccess.READ)
+	var f := FileAccess.open(path, FileAccess.READ)
 	if f and f.get_length() <= 8192:
 		unpack(f.get_as_text())
 		f.close()
 
 func pack() -> String:
-	var data := {"keys": bindings, "slot": slot, "best": best}
+	var data := {"keys": bindings, "slot": slot, "best": best, "night": night_slot, "night_best": night_best}
 	for name in FLAGS:
 		data[name] = get(name)
 	for name in BOUNDS:
@@ -117,35 +159,48 @@ func store() -> void:
 	if not allowed:
 		return
 	var data := pack()
-	var f := FileAccess.open(SAVE, FileAccess.WRITE)
+	var f := FileAccess.open(path, FileAccess.WRITE)
 	writable = f != null
 	if f:
 		writable = f.store_string(data)
 		f.close()
-		writable = writable and FileAccess.get_file_as_string(SAVE) == data
+		writable = writable and FileAccess.get_file_as_string(path) == data
 
 func remember(p: Patrol) -> void:
-	# Use the pre-combat snapshot, never part of a live encounter.
-	slot = {"part": p.index(), "level": p.level, "elapsed": p.tick_time,
+	# Use the pre-combat snapshot, never part of a live encounter. A
+	# decision on 06B is reversible until the lift reaches the viaduct.
+	var saved := {"part": p.index(), "level": p.level, "elapsed": p.tick_time,
 		"retries": p.attempts, "stats": p.backup.duplicate()}
+	if p.upstream():
+		saved.merge({"v": 1, "kit": p.watch.kit, "route": p.watch.route if p.index() >= 12 else 0})
+		night_slot = saved
+	else:
+		slot = saved
 	store()
 
-func resume(p: Patrol) -> bool:
-	if not usable(slot):
+func resume(p: Patrol, night := false) -> bool:
+	var saved := night_slot if night else slot
+	if not usable(saved, night):
 		return false
-	var index := int(slot.part)
-	p.voyage(int(slot.level))
+	var index := int(saved.part)
+	p.voyage(int(saved.level), night, int(saved.get("kit", 0)))
+	if night:
+		p.watch.route = int(saved.route)
 	for i in p.backup.size():
-		p.backup[i] = int(slot.stats[i])
+		p.backup[i] = int(saved.stats[i])
 	p.events.clear()
 	p.enter(index >> 1, index % 2, true)
-	p.attempts = int(slot.retries)
-	p.tick_time = float(slot.elapsed)
+	p.attempts = int(saved.retries)
+	p.tick_time = float(saved.elapsed)
 	return true
 
 func record(p: Patrol) -> void:
-	best[p.level] = maxi(best[p.level], p.total)
-	slot = {}
+	if p.upstream():
+		night_best[p.level] = maxi(night_best[p.level], p.total)
+		night_slot = {}
+	else:
+		best[p.level] = maxi(best[p.level], p.total)
+		slot = {}
 	store()
 
 func adjust(key_name: String, change: int) -> void:

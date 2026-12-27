@@ -1,8 +1,8 @@
 extends "res://pulse.gd"
-## Four pairs of playable yards. A checkpoint stores only the cleared section.
+## Two campaigns with four pairs of yards each. Save only completed work.
 ## Restarting a defence restores its previous score, buoys and precision.
 
-enum { DEFEND, REPAIR, CROSS, EXIT, ARRIVAL, WON, DEAD }
+enum { DEFEND, REPAIR, CROSS, EXIT, ARRIVAL, WON, DEAD, RELAY, REROUTE }
 
 const TARGET := 2.67
 const TASK_TIME := 1.28
@@ -17,6 +17,14 @@ const FORMATIONS := [
 	[[2, 1, 1], [1, 2, 0, 1]],
 	[[0, 2, 1], [2, 1, 2, 0]],
 	[[3]],
+	[[0, 4], [4, 1, 0]],
+	[[5, 0], [1, 0, 5]],
+	[[0, 1], [1, 4, 0], [5, 1]],
+	[[2, 4, 0], [5, 1, 4]],
+	[[1, 0], [5, 4, 0], [1, 2, 5]],
+	[[4, 1, 2], [1, 5, 0, 4]],
+	[[5, 0], [1, 4, 1], [2, 5, 4, 0]],
+	[[6]],
 ]
 const POSTS := [
 	Vector3(-5.4, 2.51, -11.2),
@@ -51,7 +59,9 @@ var radio := ""
 var radio_time := 0.0
 var backup := []
 
-func voyage(difficulty: int = 1) -> void:
+func voyage(difficulty: int = 1, night := false, kit := Watch.ARC) -> void:
+	watch = Watch.new()
+	watch.kit = clampi(kit, Watch.ARC, Watch.RELIEF)
 	level = clampi(difficulty, 0, 2)
 	sequence = 0
 	launched = 0
@@ -69,7 +79,7 @@ func voyage(difficulty: int = 1) -> void:
 	perfect = 0
 	distance = 0.0
 	events.clear()
-	enter(0, 0)
+	enter(4 if night else 0, 0)
 
 func checkpoint() -> void:
 	backup = [sequence, launched, shots, returned, fallen, total, struck, mask, hauled, valves, perfect]
@@ -77,6 +87,7 @@ func checkpoint() -> void:
 func enter(area: int, station: int, retry := false) -> void:
 	sector = area
 	yard = station
+	watch.enter(index())
 	if not dock or dock.sector != area:
 		dock = Dock.new(area)
 	if retry:
@@ -137,7 +148,7 @@ func reinforce() -> void:
 			marker = Vector3(0, 1.89, -8.97)
 		elif roles.size() == 1:
 			marker = Vector3(0, 2.73, -13.1)
-		if roles[i] == Machine.CROWN:
+		if roles[i] in [Machine.CROWN, Machine.LOCK]:
 			marker = Vector3(0, 4.36, -14.8)
 		if (index() + wave) % 2:
 			marker.x = -marker.x
@@ -146,6 +157,9 @@ func reinforce() -> void:
 	if wave > 0:
 		sound("join")
 		say("second" if index() == 0 else "help", 2.7)
+
+func pressing() -> bool:
+	return index() == 6 or (index() in [12, 13, 14] and watch.route == Watch.SIREN)
 
 func rescued(i: int) -> bool:
 	return (mask & (1 << (sector * 2 + i))) != 0
@@ -176,13 +190,17 @@ func defeated() -> bool:
 	return true
 
 func defence(dt: float, keys: int) -> void:
-	if index() == 6:
+	var waves: int = FORMATIONS[index()].size()
+	if watch.active():
+		var limit := float(wave + 1) / waves
+		watch.follow(dt, boots + Vector3.UP, limit)
+	if pressing():
 		pressure -= dt
 		if pressure <= 1.4 and not primed:
 			primed = true
 			sound("crest")
 		elif pressure <= 0:
-			surge(Vector3(0, 0, -20.9), -1)
+			surge(Vector3(0, 0, -20.9 - 33.0 * yard), -1)
 			pressure = 4.93
 			primed = false
 	var before := armour
@@ -191,26 +209,52 @@ func defence(dt: float, keys: int) -> void:
 		if effect[0] == "offline":
 			say("offline", 2.43)
 		if effect[0] == "phase":
-			say("phase", 3.29)
+			say("escort" if upstream() else "phase", 3.29)
 	if armour < before:
 		pristine = false
 	if defeated() or not bots.is_empty():
 		return
-	if wave + 1 < FORMATIONS[index()].size():
+	if watch.active() and watch.ratio() < float(wave + 1) / waves:
+		return
+	if wave + 1 < waves:
 		if pause_wave == 0:
 			pause_wave = 1.92
-			say("incoming", 1.92)
+			say("incoming" if wave == 0 else "last_wave", 1.92)
 		pause_wave = maxf(0, pause_wave - dt)
 		if pause_wave == 0:
 			wave += 1
 			reinforce()
 		return
-	state = REPAIR
 	primed = false
 	bolts.clear()
 	guard = false
 	sound("clear")
-	say("ready" if index() < 7 else "dock", 4.2)
+	if watch.sequence.is_empty():
+		clearance()
+	else:
+		state = RELAY
+		watch.tuning = true
+		hot = 0.0
+		heat = 0.0
+		trigger = 0.23
+		say("retune", 6.03)
+
+func clearance() -> void:
+	if index() == 11 and watch.route == 0:
+		state = REROUTE
+		say("reroute", 8.86)
+		return
+	state = REPAIR
+	say("dock" if index() in [7,15] else "ready", 4.2)
+
+func transfer_power(dt: float, keys: int) -> void:
+	var chosen := watch.route_power(dt, boots, automatic or bool(keys & USE))
+	if chosen == 0:
+		return
+	sound("pump")
+	impact(Watch.SWITCHES[watch.spot] + Vector3.UP * 1.48, "field", 1.29)
+	state = REPAIR
+	say("siren" if chosen == Watch.SIREN else "gates", 5.34)
 
 func service(dt: float, keys: int) -> void:
 	nearby = boots.distance_to(dock.stations[yard]) <= TARGET
@@ -238,7 +282,7 @@ func service(dt: float, keys: int) -> void:
 	if yard == 0:
 		state = CROSS
 		say("bridge", 4.57)
-	elif sector == 3:
+	elif sector == 3 or sector == 7:
 		state = ARRIVAL
 		ending_time = 0.0
 		sound("horn")
@@ -247,6 +291,10 @@ func service(dt: float, keys: int) -> void:
 		say("exit" + str(sector))
 
 func objective() -> Vector3:
+	if state == DEFEND and watch.active():
+		return watch.lantern + Vector3.UP * 0.78
+	if state == RELAY and watch.tuning:
+		return watch.relay(watch.sequence[watch.pointer], yard) + Vector3.UP * 1.36
 	if state == DEFEND and dynamo > 0:
 		return source() + Vector3.UP * 1.0
 	match state:
@@ -276,7 +324,10 @@ func step(dt: float, stick: Vector2, camera_delta: Vector2, keys: int) -> void:
 		yard_time += dt
 		stage_intro = maxf(0, stage_intro - dt)
 		radio_time = maxf(0.0, radio_time - dt)
+	var boosting := boost > 0.0
 	walk(dt, stick, camera_delta, keys, bridge >= 1, guard)
+	if not boosting and boost > 0.0 and upstream() and watch.kit == Watch.RELIEF and state == DEFEND:
+		relief()
 	if not awakened:
 		return
 	buoy()
@@ -285,6 +336,11 @@ func step(dt: float, stick: Vector2, camera_delta: Vector2, keys: int) -> void:
 		return
 	prep_tool(dt, keys & FIRE)
 	match state:
+		RELAY:
+			if not watch.tuning:
+				clearance()
+		REROUTE:
+			transfer_power(dt, keys)
 		REPAIR:
 			service(dt, keys)
 		CROSS:

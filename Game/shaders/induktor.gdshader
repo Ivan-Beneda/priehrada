@@ -4,6 +4,7 @@ uniform float heat = 0.0;
 uniform float return_power = 0.0;
 uniform float spark = 0.0;
 uniform float snug = 1.0;
+uniform int kit = -1;
 varying vec3 normal_view;
 
 void vertex() {
@@ -21,6 +22,11 @@ void fragment() {
 	if (OUTPUT_IS_SRGB) {
 		paint = pow(max(paint,vec3(0.0)),vec3(0.45455));
 	}
+	if (kit >= 0) {
+		float orange = smoothstep(0.61,0.85,paint.r) * (1.0-step(0.6,paint.g));
+		vec3 trim = kit == 0 ? vec3(0.112,0.543,0.673) : vec3(0.939,0.556,0.108);
+		paint = mix(paint,trim,orange);
+	}
 	vec3 n = normalize(normal_view);
 	vec3 key = normalize(vec3(-0.68,0.86,0.45));
 	float light = max(0.0,dot(n,key));
@@ -35,5 +41,10 @@ void fragment() {
 	float filament = step(0.55,paint.g) * step(paint.r + 0.17,paint.g);
 	finish = mix(finish,mix(vec3(0.24,0.965,0.888),vec3(1.0,0.33,0.074),smoothstep(0.68,1.0,heat)),filament);
 	finish += vec3(0.28,0.876,0.764)*spark*0.19;
+	if (kit >= 0) {
+		finish *= vec3(0.68,0.74,0.9);
+		finish += vec3(0.10,0.09,0.05)*max(0.0,n.y);
+		finish += vec3(0.1,0.31,0.31)*edge*0.64;
+	}
 	ALBEDO = finish;
 }
