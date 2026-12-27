@@ -32,6 +32,8 @@ func _init(parent: Node3D, blueprint: String) -> void:
 	shell.shader = preload("res://shaders/induktor.gdshader") if held else preload("res://shaders/gear.gdshader")
 	lens.shader = preload("res://shaders/gear.gdshader")
 	lens.set_shader_parameter("lamp", true)
+	for coating in [lens,shell]:
+		coating.set_shader_parameter("field",preload("res://weather.gd").grain())
 	root = BLUEPRINTS[blueprint].instantiate()
 	parent.add_child(root)
 	var meshes := root.find_children("*", "MeshInstance3D", true, false)
@@ -45,6 +47,48 @@ func _init(parent: Node3D, blueprint: String) -> void:
 		if held:
 			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			part.extra_cull_margin = 1.9
+	if held:
+		calibration()
+
+func calibration() -> void:
+	# Service fittings are additional local geometry, not a texture overlay.
+	# The original model and its animated needle remain the source of truth.
+	var bolts := preload("res://batch.gd").new()
+	var steel := Color("797567").srgb_to_linear()
+	var bronze := Color("a17641").srgb_to_linear()
+	var resin := Color("1d2224").srgb_to_linear()
+	var silver := Color("b9afa1").srgb_to_linear()
+	var base := Vector3(0,-0.012,-0.293)
+	for i in 32:
+		var az := (i+0.5)*TAU/32
+		var point := base+Vector3(cos(az),sin(az),0)*0.076
+		var axis := Basis(Vector3.BACK,az)
+		if i%4==0:
+			bolts.tube(point,point+Vector3.BACK*0.005,0.0044,steel,8)
+			bolts.block(point+Vector3.BACK*0.0051,Vector3(0.0057,0.0015,0.0007),resin,axis)
+		else:
+			bolts.block(point+axis.x*0.004,Vector3(0.004,0.0015,0.009),bronze,axis)
+	for s: int in [-1,1]:
+		var left := s*0.107
+		var first := Vector3(left,0.051,-0.379)
+		var rear := Vector3(left,0.058,-0.519)
+		bolts.tube(first,rear,0.0062,resin,9)
+		for j in 11:
+			var collar := first.lerp(rear,j*0.097)
+			bolts.tube(collar,collar+Vector3.FORWARD*0.004,0.0071,bronze if j%5==0 else steel,9)
+		for j in 7:
+			var origin := Vector3(s*0.032,0.115,-0.455-j*0.018)
+			bolts.block(origin,Vector3(0.006,0.009,0.006),silver)
+		var a := Vector3(0.117*s,0.012,-0.423)
+		var b := Vector3(0.148*s,0.027,-0.488)
+		var c := Vector3(0.14*s,0.068,-0.598)
+		bolts.tube(a,b,0.006,resin,10)
+		bolts.tube(b,c,0.006,resin,10)
+		bolts.tube(b.lerp(c,0.51),b.lerp(c,0.62),0.0075,silver,10)
+		for pos: Vector3 in [a,b,c]:
+			bolts.tube(pos+Vector3.LEFT*0.001,pos+Vector3.RIGHT*0.008,0.007,bronze,6)
+	var part := bolts.build(root,shell,"Calibration fittings",false)
+	part.extra_cull_margin = 1.9
 
 func machine(m: Patrol.Machine) -> void:
 	root.position = m.pos

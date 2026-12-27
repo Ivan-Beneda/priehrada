@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#102b34">
+  <meta name="theme-color" content="#334939">
   <meta name="description" content="Priehrada. Dve kampane pre jedného hráča. Obnov prievoz cez deň a v Nočnej smene nájdi posádku pod hrádzou.">
   <title>Priehrada · Brezová</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -19,7 +19,8 @@
       <div id="dispatch">
         <p id="site">Vodné dielo &nbsp; / &nbsp; Brezová</p>
         <h1 id="name">Priehrada</h1>
-        <div id="readout"><label id="status" for="progress" role="status">Pripájam rozvádzače…</label><span id="digits">0 %</span></div>
+        <div id="meter" aria-hidden="true"><i id="needle"></i><span id="digits">0 %</span></div>
+        <div id="readout"><label id="status" for="progress" role="status">Pripájam rozvádzače…</label></div>
         <progress id="progress" max="1" value="0"></progress>
         <button id="retry" hidden>Skúsiť znova</button>
         <noscript>Na spustenie hry povoľ JavaScript.</noscript>

@@ -10,11 +10,15 @@ Vyber si **Novú hliadku** alebo **Nočnú smenu**. Každá zavedie hráča do �
 
 **3D strieľačka pre jedného hráča** · Godot 4.7.2 · Windows x64 a web · po slovensky aj po anglicky
 
-[Quick start in English / Návod pre Windows](docs/START.txt) · [Zostavenie a web](docs/BUILD.md) · [Technické poznámky](docs/DESIGN.md) · [Overenie](docs/TESTING.md) · [Záznam hry](docs/MEDIA.md)
+[Quick start in English / Návod pre Windows](docs/START.txt) · [Zostavenie a web](docs/BUILD.md) · [Prístroje a materiály 1.2](docs/CABINET.md) · [Technické poznámky](docs/DESIGN.md) · [Overenie](docs/TESTING.md) · [Záznam hry](docs/MEDIA.md)
+
+## Ako čítať prístroje
+
+Na zadnej strane [indukčnej pušky](docs/preview.webp) je teplomer. Pred červeným poľom prestaň na chvíľu strieľať alebo odraz strelu späť. Veľký ciferník vľavo meria pancier, menší štít. Ak svieti dvojitá šípka, môžeš uhnúť. Na malých obrazovkách sú čísla na trojici samostatných ukazovateľov. Skóre, čas a zoznam pások nájdeš v pauze.
 
 ## Nočná smena · Night Watch
 
-V [Suchom doku](docs/rele.webp) najprv odstav stroje. Po poslednom výstrele sa rozsvietia relé. Strieľaj do čísiel podľa podčiarknutého políčka vľavo hore. Pomýlil si sa? Správne zásahy ostanú započítané.
+V [Suchom doku](docs/rele.webp) najprv odstav stroje. Po poslednom výstrele sa rozsvietia relé. Zasiahni číslo rozsvietené nad malou šípkou. Zelená fajka potvrdí správny zásah. Pomýlil si sa? Správne zásahy ostanú započítané.
 
 | Voľba | Čo sa v hre zmení |
 | --- | --- |
@@ -52,7 +56,7 @@ Keď sa nad rozvádzačom rozsvieti koleso, pristúp k nemu, stlač **E** a zost
 | Skok a úhyb | Medzerník a Shift | A a B |
 | Rozvádzač | E | X |
 | Pauza | P alebo Esc | Start |
-| Menu | Šípky, Enter, Esc | Smerové tlačidlá, A, B |
+| Menu | Šípky, čísla 1 až 8, Home, End, Enter, Esc | Smerové tlačidlá, A, B |
 
 Na dotykovej obrazovke ľavým palcom kráčaš a pravým mieriš. Ťahať môžeš aj priamo po tlačidle streľby alebo poľa. Po vyradení hliadky stačí prísť k rozvádzaču. Koleso sa otočí automaticky. V prehliadači bez uzamknutia kurzora možno mieriť aj potiahnutím myšou so stlačeným tlačidlom.
 
@@ -60,7 +64,7 @@ Na dotykovej obrazovke ľavým palcom kráčaš a pravým mieriš. Ťahať môž
 
 ## Spustenie
 
-- **Windows** — rozbaľ celý `Priehrada-Windows-1.1.0.zip` a spusti `Priehrada.exe`. Súbor `Priehrada.pck` nechaj vedľa neho. Zostava nemá digitálny podpis.
+- **Windows** — rozbaľ celý `Priehrada-Windows-1.2.0.zip` a spusti `Priehrada.exe`. Súbor `Priehrada.pck` nechaj vedľa neho. Zostava nemá digitálny podpis.
 - **Lokálny web** — po [zostavení](docs/BUILD.md) spusti `node server.mjs` a otvor [slovenskú](http://127.0.0.1:4237/play/priehrada/?lang=sk) alebo [anglickú verziu](http://127.0.0.1:4237/play/priehrada/?lang=en).
 - **Zdrojový projekt** — otvor `Game/project.godot` v štandardnom Godote 4.7.2 a stlač F5. Modely, písma a zvuky sú priamo v projekte. Blender ani FFmpeg na hranie netreba.
 

@@ -1,4 +1,4 @@
-# Zostavenie Priehrady 1.1.0
+# Zostavenie Priehrady 1.2.0
 
 Pre hranie v editore otvor [Game/project.godot](../Game/project.godot). Nasledujúci postup je pre **distribučné balíky**. Spúšťaj ho z koreňa čistej pracovnej kópie. Potrebuješ Godot Standard 4.7.2 s exportnými šablónami rovnakého vydania a Python 3.11 alebo novší. Príkazy predpokladajú prístup ku konzolovej verzii Godotu pod názvom `godot`.
 
@@ -20,10 +20,10 @@ Pri chybe zastav ďalšie kroky. [Skript licencií](../Game/tests/notices.gd) vy
 
 ## Windows x64
 
-V `dist/Priehrada-Windows-1.1.0.zip` sú štyri súbory. Spustiteľný program číta externý balík PCK, [krátky návod](START.txt) je v slovenčine aj angličtine a `THIRD-PARTY.txt` obsahuje licencie. Export vychádza z [postupu Godotu pre Windows](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_windows.html).
+V `dist/Priehrada-Windows-1.2.0.zip` sú štyri súbory. Spustiteľný program číta externý balík PCK, [krátky návod](START.txt) je v slovenčine aj angličtine a `THIRD-PARTY.txt` obsahuje licencie. Export vychádza z [postupu Godotu pre Windows](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_windows.html).
 
 ```powershell
-$zip = 'dist/Priehrada-Windows-1.1.0.zip'
+$zip = 'dist/Priehrada-Windows-1.2.0.zip'
 $expected = (Get-Content -Raw -LiteralPath "$zip.sha256").Split(' ')[0]
 if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $expected) {
     throw 'Kontrolný súčet sa nezhoduje'
@@ -64,6 +64,8 @@ Vlož hru pod rovnaký pôvod ako rodičovskú stránku. Jazyk sa vyberá cez `?
 Pokiaľ hostiteľ používa `sandbox`, na uzamknutie kurzora potrebuje rám povolenie `allow-pointer-lock`. [Pointer Lock API](https://developer.mozilla.org/en-US/docs/Web/API/Pointer_Lock_API) môže vyžadovať priamu interakciu používateľa. Bez uzamknutia zostáva mierenie ťahaním, šípkami a dotykom. Úvodný panel podporuje opätovné spustenie po zlyhaní sťahovania alebo strate WebGL kontextu.
 
 ## Uložené údaje
+
+[Zmeny prístrojov a obrazu vo verzii 1.2.0](CABINET.md) zachovávajú rovnaký formát pozícií.
 
 Od verzie 1.1.0 obsahuje miestny súbor [dve pozície a dve sady rekordov](../Game/settings.gd). Staršia denná pozícia aj nastavenia sa načítajú bez prevodu. Chybnú pozíciu hra vynechá, pokiaľ je samotný súbor stále čitateľný. Súbor nad 8 192 bajtov alebo poškodený JSON sa pri spustení nenačíta.
 

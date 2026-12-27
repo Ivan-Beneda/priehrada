@@ -4,6 +4,8 @@
 
 [Slovenský a anglický návod](START.txt) · [Zostavenie](BUILD.md) · [Denná hliadka](DESIGN.md)
 
+Pravidlá, namerané hodnoty a kontrolný súčet nižšie patria pôvodnej verzii 1.1.0. Odkazy na obrázky už zobrazujú [aktuálne prístroje a materiály 1.2.0](CABINET.md) z totožných okamihov hry.
+
 ## Ktoré rozhodnutie mení záver?
 
 Pri prvých svetlách pod hrádzou ešte dispečing nevie, kto vysiela. V Suchom doku hráč spúšťa kontakty núdzovej siete. V tlakovom tuneli nájde Lucernu a dva pulty napájané jednou zálohou. Po výbere na pracovisku 06B si na viadukte všimne, čo jeho rozhodnutie urobilo s vodou. V závere je podľa priebehu vidieť aj posádku a čln.
@@ -22,7 +24,7 @@ Pri prvých svetlách pod hrádzou ešte dispečing nevie, kto vysiela. V Suchom
 
 - [Patrol](../Game/patrol.gd) pridáva osem pracovísk 05A až 08B. Neúspech obnoví skóre, inventár pások aj zostavu strojov z okamihu príchodu. Opakovanie úseku 06B dovolí rozhodnúť znova. Po odchode výťahom je výber súčasťou ďalšej trasy.
 - [Watch](../Game/watch.gd) riadi Lucernu, relé a rozdelenie výkonu. Lucerna letí po vlastnej trase. Ak sa operátor vzdiali na viac ako 4,65 m alebo je pred ňou hliadka, čaká. Dĺžka prejdeného úseku zostáva zachovaná.
-- Každá séria relé má iné poradie. Hráč sleduje číslo, podčiarknutie aj prerušovaný prstenec. Nesprávny kontakt nezruší predošlé zásahy. Zámerom je ponechať riešenie čitateľné aj pri obmedzenom vnímaní farieb. Pozri [Game Accessibility Guidelines](https://gameaccessibilityguidelines.com/ensure-no-essential-information-is-conveyed-by-a-fixed-colour-alone/).
+- Každá séria relé má iné poradie. Vo verzii 1.1.0 hráč sledoval číslo, podčiarknutie aj prerušovaný prstenec. V 1.2.0 sa hľadané číslo rozsvieti nad šípkou, potvrdené kontakty nesú značku začiarknutia. Nesprávny kontakt nezruší predošlé zásahy. Zámerom je ponechať riešenie čitateľné aj pri obmedzenom vnímaní farieb. Pozri [Game Accessibility Guidelines](https://gameaccessibilityguidelines.com/ensure-no-essential-information-is-conveyed-by-a-fixed-colour-alone/).
 - [Výstroj](../Game/pulse.gd) používa rovnaké ovládanie ako denná hliadka. Oblúk pri štvrtom zásahu vyhľadá najbližší voľný cieľ do 11,5 m. Ventil pri úhybe schladí pušku o 43 jednotiek a odstráni strely vrátane označených náloží v okruhu 4,92 m. Tlakovú vlnu treba ďalej preskočiť alebo prekonať úhybom.
 - [Stroje](../Game/machine.gd) hlásia blížiaci sa útok. Ihla opravuje poškodené jednotky viditeľné do 14 m. Volavka vyznačí kruh na zemi. Strážca strieda rozptyl striel, nálože a tlakovú vlnu. Po každej z prvých dvoch tretín privolá dvojicu pomocníkov.
 - [Zoznam pások](../Game/desk.gd) sa otvára v pauze a po závere. Nezískané pásky ukážu svoju polohu. Voľby fungujú aj cez textové menu webovej zostavy, kláves F2.

@@ -22,6 +22,8 @@ var active := false
 var playing := false
 var rng := RandomNumberGenerator.new()
 var muted := false
+var reflections: Array[Dictionary] = []
+var hall := -1
 
 func _ready() -> void:
 	rng.seed = 49711
@@ -48,6 +50,7 @@ func level() -> void:
 			bed.play()
 		bed.stream_paused = cfg.mute or muted or not playing or (cfg.music == 0 if bed == score else cfg.ambient == 0)
 	if cfg.mute or muted or cfg.effects == 0 or not playing:
+		reflections.clear()
 		for voice in pool:
 			if voice.playing:
 				voice.stop()
@@ -79,7 +82,7 @@ func silence(on: bool) -> void:
 	muted = on
 	level()
 
-func emit(cue: String, pan := 0.0, gain := 0.0) -> void:
+func emit(cue: String, pan := 0.0, gain := 0.0, rate := 1.0) -> void:
 	if not active or muted or cfg.mute or cfg.effects == 0:
 		return
 	var voice := pool[cursor]
@@ -88,6 +91,7 @@ func emit(cue: String, pan := 0.0, gain := 0.0) -> void:
 	voice.stream = sounds[cue]
 	voice.volume_db = float(DB[cue]) + gain + 3.5 + linear_to_db(cfg.effects * 0.1)
 	voice.pitch_scale = rng.randf_range(0.93, 1.07) if cue in ["step","land","metal","pulse","crash","strike","blast","clang"] else 1.0
+	voice.pitch_scale *= rate
 	var size := get_viewport().get_visible_rect().size
 	voice.position = size * 0.5 + Vector2.RIGHT * (pan * 0.33 * size.x)
 	voice.max_distance = maxf(2, size.x * 2)
@@ -96,6 +100,21 @@ func emit(cue: String, pan := 0.0, gain := 0.0) -> void:
 func ingest(p: Patrol) -> void:
 	if not active or muted:
 		return
+	# Early returns in the two enclosed halls reuse the actual non-musical
+	# transients. The quieter ambience tracks distance to open water.
+	if hall!=p.sector:
+		reflections.clear()
+		hall = p.sector
+	var enclosed := hall in [1,5]
+	var distance := clampf((absf(p.boots.x)-8.0)*0.81,0,4)
+	var ambient := -10.3 + linear_to_db(maxf(0.0001,cfg.ambient*0.1))
+	water.volume_db = move_toward(water.volume_db,ambient+distance-(5.0 if enclosed else 0.0),0.14)
+	for i in range(reflections.size()-1,-1,-1):
+		var echo := reflections[i]
+		echo.wait -= 1
+		if echo.wait<=0:
+			emit(echo.cue,echo.pan,echo.gain,0.81)
+			reflections.remove_at(i)
 	var used := {}
 	for event in p.events:
 		if event[0] != "sound" or used.has(event[1]):
@@ -109,3 +128,6 @@ func ingest(p: Patrol) -> void:
 			var pan := p.eye().direction_to(at).dot(p.right())
 			var gain := clampf((p.eye().distance_to(at) - 6.0) * -0.317, -7, 0)
 			emit(cue, pan, gain)
+		if enclosed and playing and not cfg.mute and cfg.effects>0 and cue in ["pulse","crash","strike","blast","wheel","metal"]:
+			var spread := p.eye().direction_to(at).dot(p.right()) if at!=Vector3.INF else 0.28
+			reflections.append({"cue":cue,"pan":-spread*0.91,"gain":-13.6 if hall==5 else -17.3,"wait":7 if hall==5 else 5})

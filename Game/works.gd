@@ -1,11 +1,12 @@
-extends "res://afterdark.gd"
+extends "res://fittings.gd"
 ## Walkable surfaces, industrial cover and mechanical transitions.
 
+const Weather := preload("res://weather.gd")
 const BRIDGE := Color("327973")
 var stone := ShaderMaterial.new()
 var water := ShaderMaterial.new()
 var fall := ShaderMaterial.new()
-var metal := StandardMaterial3D.new()
+var metal := ShaderMaterial.new()
 var poster := StandardMaterial3D.new()
 var bridge_deck: Node3D
 var guarded: Node3D
@@ -13,6 +14,7 @@ var lock_water: Node3D
 var hatch: Node3D
 var dock: Dock
 var parent: Node3D
+var kits: MeshInstance3D
 var flywheels: Array[Node3D] = []
 var switches: Array[Node3D] = []
 
@@ -25,9 +27,12 @@ func run(root: Node3D, model: Dock) -> void:
 	water.shader = preload("res://shaders/water.gdshader")
 	fall.shader = water.shader
 	fall.set_shader_parameter("cascade", true)
-	metal.vertex_color_use_as_albedo = true
-	metal.roughness = 0.79
-	metal.metallic = 0.034
+	metal.shader = preload("res://shaders/steel.gdshader")
+	for coating in [metal,stone,water,fall]:
+		coating.set_shader_parameter("field", Weather.grain())
+	stone.set_shader_parameter("occlusion", Weather.floor_mask(dock))
+	metal.set_shader_parameter("wet", sector >= 4)
+	water.set_shader_parameter("sky_tint", Color("adc2c8") if sector < 3 else Color("deac8f") if sector in [3,4,7] else Color("7186a4"))
 	poster.vertex_color_use_as_albedo = true
 	poster.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	poster.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -46,6 +51,8 @@ func run(root: Node3D, model: Dock) -> void:
 	for part in dock.solid:
 		cover(part)
 	crossing()
+	equip(dock)
+	kits = hardware.build(root,metal,"Replaceable parts",false)
 	shell.build(root, stone, "Concrete")
 	paint.build(root, metal, "Works")
 	etch.build(root, poster, "Enamel", false)
@@ -55,6 +62,8 @@ func run(root: Node3D, model: Dock) -> void:
 		drops.build(root, fall, "Spill", false)
 
 func detail(fine: bool) -> void:
+	kits.visible = fine
+	metal.set_shader_parameter("fine",fine)
 	water.set_shader_parameter("fine", fine)
 	fall.set_shader_parameter("fine", fine)
 	stone.set_shader_parameter("fine", fine)

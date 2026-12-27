@@ -110,7 +110,7 @@ test('Embedded Slovak mouse input, pointer fallback, secondary button and respon
   const box=await surface.boundingBox();
   assert.equal(box.width,1280);
   assert.equal(box.height,768);
-  await page.mouse.click(154,box.height*.432);
+  await page.mouse.click(box.width*.731,box.height*.35);
   await ready('screen','play');
   await page.mouse.down({button:'left'});
   await ready('down',1);
@@ -192,7 +192,7 @@ test('Night Watch reloads its own checkpoint and keeps kit, tape log and protect
 test('Touch starts, aims while moving, fires, pauses, and survives rotation', {timeout:125000}, async t=>{
   const {page,frame,ready,state} = await boot(t,{touch:true});
   await ready('touch',true);
-  await page.touchscreen.tap(118,437);
+  await page.touchscreen.tap(118,418);
   await ready('screen','play');
   const session=await page.context().newCDPSession(page);
   const point = (id,x,y)=>({id,x,y,radiusX:2,radiusY:2,force:.61});
@@ -207,12 +207,12 @@ test('Touch starts, aims while moving, fires, pauses, and survives rotation', {t
   await ready('screen','pause');
   await page.setViewportSize({width:820,height:390});
   await frame.waitForFunction(()=>document.querySelector('canvas').width===820);
-  // The tape log occupies the old continue position on the six-row pause page.
-  await page.touchscreen.tap(111,165);
+  // In landscape, the console sits to the right of the playfield.
+  await page.touchscreen.tap(529,158);
   await ready('screen','archive');
-  await page.touchscreen.tap(111,321);
+  await page.touchscreen.tap(487,317);
   await ready('screen','pause');
-  await page.touchscreen.tap(111,125);
+  await page.touchscreen.tap(496,117);
   await ready('screen','play');
   await page.touchscreen.tap(780,39);
   await ready('screen','pause');

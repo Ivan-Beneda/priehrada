@@ -1,6 +1,6 @@
 extends "res://tests/replay.gd"
 ## Silent 30 fps sequence from the uninterrupted route with all tapes.
-## Leave the existing day reel alone. Each cut advances normal simulation.
+## Each cut advances normal simulation. The optional JPEG mode conserves disk space.
 
 const TAKES := [
 	["dock",0,96],
@@ -15,6 +15,7 @@ const TAKES := [
 func sequence() -> void:
 	var frames := 0
 	var dry_run := DisplayServer.get_name()=="headless"
+	var jpeg := OS.get_cmdline_user_args().has("jpeg")
 	pilot.route_choice = Patrol.Watch.SIREN
 	game.invoke("night")
 	game.invoke("night_start")
@@ -28,9 +29,9 @@ func sequence() -> void:
 				game.display(1.0/30)
 				await process_frame
 				await RenderingServer.frame_post_draw
-				var target := out.path_join("night%04d.png"%frames)
+				var target := out.path_join(("night%04d.jpg" if jpeg else "night%04d.png")%frames)
 				var image := root.get_texture().get_image()
-				if FileAccess.file_exists(target) or image.save_png(target) != OK:
+				if FileAccess.file_exists(target) or (image.save_jpg(target,0.971) if jpeg else image.save_png(target)) != OK:
 					printerr("Cannot create frame ",frames)
 					quit(2)
 					return

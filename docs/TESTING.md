@@ -1,5 +1,7 @@
 # Kontroly hry
 
+[Zostava 1.2.0](CABINET.md) pridáva testy voľby prepínačov, rozmerov ovládacích prvkov, meradla na puške a opakovania úseku po zásahu.
+
 Výsledky z 27. decembra 2026 pre obe kampane, dva výstroje, rozdelenie napájania, závery, samostatné pokračovanie aj nové modely sú v [overení verzie 1.1.0](NIGHT.md). Nižšie je pôvodný protokol dennej hliadky.
 
 ## Verzia 1.0.0

@@ -1,6 +1,6 @@
 # Zábery z Brezovej
 
-Pre novú [galériu a záznam Nočnej smeny](NIGHT.md) pozri verziu 1.1.0. Nasledujúce snímky a strih patria pôvodnej dennej hliadke.
+27. decembra 2026 sa pri príprave [verzie 1.2.0](CABINET.md) znova vykreslili obe kampane. Nižšie je denná hliadka. [Nočná smena](NIGHT.md) má samostatný strih aj titulky.
 
 Galéria je z PC verzie na Windows v Godote 4.7.2. Zábery zachytávajú hernú kameru a skutočné meradlá. [Skúšobný pilot](../Game/pilot.gd) dodáva vstupy, takže sa dá na nový záber prejsť rovnakou cestou. [Prehrávanie](../Game/tests/replay.gd) vyhodnotí aj kroky medzi strihmi. Pri preskoku vynecháva priebežné efekty a zvuk.
 
@@ -9,7 +9,7 @@ Galéria je z PC verzie na Windows v Godote 4.7.2. Zábery zachytávajú hernú 
 | [Úvod](title.webp) | `title.png` | Hlavnú budovu a voľbu hliadky |
 | [Dvor](preview.webp) | `shot00151.png` | Strážne stroje pod žeriavom |
 | [Strojovňa](strojovna.webp) | `shot02456.png` | Rozloženie turbín a cievku |
-| [Lávky](lavky.webp) | `shot06941.png` | Prechod cez kanál |
+| [Lávky](lavky.webp) | `shot06941.png` | Rozvádzač na hornej lávke |
 | [Rozvádzač](rozvadzac.webp) | `shot06991.png` | Servisné pracovisko |
 | [Karusel](karusel.webp) | `shot11257.png` | Záverečný súboj v prístave |
 | [Prievoz](prievoz.webp) | `shot12100.png` | Otvorenú plavebnú dráhu |

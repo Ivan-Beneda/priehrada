@@ -154,6 +154,17 @@ func symbol(key: String, c: Vector2, r: float, ink: Color, bold := 2.6) -> void:
 	var v := Vector2.DOWN * r
 	var weight := maxf(1.4, r * bold * 0.091)
 	match key:
+		"difficulty":
+			for j in 3:
+				var p0 := c+u*(j-1)*0.63+v*0.68
+				line(p0,p0-v*(0.62+j*0.53),ink,weight)
+		"english":
+			ring(c,r*0.91,ink,weight*0.8)
+			line(c-u*0.86,c+u*0.86,ink,weight*0.7)
+			arc(c+u*0.73,r*1.14,PI-0.8,PI+0.8,ink,weight*0.56)
+			arc(c-u*0.73,r*1.14,-0.8,0.8,ink,weight*0.56)
+		"kit":
+			stroke([c-v,c-u*0.84+v*0.08,c+u*0.83+v*0.08,c+v],ink,weight)
 		"guard":
 			stroke([c-v, c+u*.88-v*.62, c+u*.69+v*.39, c+v, c-u*.69+v*.39, c-u*.88-v*.62, c-v], ink, weight)
 			line(c-v*.49, c+v*.48, ink, weight*.87)

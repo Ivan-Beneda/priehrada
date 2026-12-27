@@ -275,7 +275,8 @@ func at_point(pos: Vector2) -> int:
 
 func direction_at(pos: Vector2) -> int:
 	var x := pos.x/unit
-	return -1 if x >= sheet_x + sheet_w*0.49 and x < sheet_x + sheet_w*0.689 else 1
+	var lane := clampf(sheet_w*0.401,132.0,172)
+	return -1 if x >= sheet_x+sheet_w-lane and x < sheet_x+sheet_w-lane*0.5+13 else 1
 
 func report() -> Dictionary:
 	var actions := []

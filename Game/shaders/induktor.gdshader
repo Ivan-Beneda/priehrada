@@ -1,5 +1,8 @@
 shader_type spatial;
 render_mode unshaded, fog_disabled, shadows_disabled;
+uniform sampler2D field : repeat_enable, filter_linear_mipmap;
+varying vec3 local;
+varying vec3 axis;
 uniform float heat = 0.0;
 uniform float return_power = 0.0;
 uniform float spark = 0.0;
@@ -8,6 +11,8 @@ uniform int kit = -1;
 varying vec3 normal_view;
 
 void vertex() {
+	local = VERTEX;
+	axis = abs(NORMAL);
 	vec4 view = MODELVIEW_MATRIX * vec4(VERTEX,1.0);
 	normal_view = (MODELVIEW_MATRIX * vec4(NORMAL,0.0)).xyz;
 	vec4 clip = PROJECTION_MATRIX * view;
@@ -27,7 +32,15 @@ void fragment() {
 		vec3 trim = kit == 0 ? vec3(0.112,0.543,0.673) : vec3(0.939,0.556,0.108);
 		paint = mix(paint,trim,orange);
 	}
-	vec3 n = normalize(normal_view);
+	vec2 p = axis.y > 0.66 ? local.xz : vec2(axis.x > 0.66 ? local.z : local.x,local.y);
+	float age = texture(field,p*1.72).r;
+	float polish = texture(field,p*vec2(3.21,12.23)).r;
+	float abrasion = texture(field,p*13.4).r;
+	float chip = smoothstep(0.71,0.93,polish*0.53 + age*0.37 + abrasion*0.41);
+	float steel = 1.0-smoothstep(0.31,0.68,paint.r);
+	float cloth = smoothstep(0.12,0.27,abs(local.x));
+	float weave = sin(p.x*2217.0 + sin(p.y*1840.0))*sin(p.y*1786.0);
+	vec3 n = normalize(normal_view+vec3((polish-0.5)*0.141,(abrasion-0.5)*0.109,0.0));
 	vec3 key = normalize(vec3(-0.68,0.86,0.45));
 	float light = max(0.0,dot(n,key));
 	float edge = pow(1.0-clamp(dot(n,VIEW),0.0,1.0),3.0);
@@ -35,16 +48,29 @@ void fragment() {
 	vec3 fill = vec3(0.46,0.562,0.645)+vec3(0.148,0.18,0.183)*max(n.y,0.0);
 	float ceramic = 1.0 - smoothstep(0.6,0.89,paint.r);
 	float sheen = pow(max(0.0,dot(n,normalize(key+VIEW))),18.0);
-	vec3 finish = paint*(fill+sun) + vec3(0.96,0.895,0.847)*sheen*0.26;
+	vec3 dirt = paint*(0.59+age*0.31+abrasion*0.19+cloth*weave*0.094);
+	dirt = mix(dirt,vec3(0.241,0.211,0.18),chip*(0.81-0.5*cloth));
+	vec3 finish = dirt*(fill+sun)+vec3(0.86,0.79,0.75)*sheen*(0.24+0.29*steel);
+	finish += vec3(0.116,0.086,0.063) * smoothstep(0.58,0.95,dot(n,normalize(vec3(0.37,0.86,0.17)))) * polish;
 	finish += edge * mix(vec3(0.105,0.162,0.154),vec3(0.23,0.88,0.812),return_power);
-	finish += vec3(0.035,0.045,0.083) * ceramic;
+	finish += vec3(0.018,0.032,0.047) * ceramic;
 	float filament = step(0.55,paint.g) * step(paint.r + 0.17,paint.g);
+	finish += vec3(0.047,0.028,0.009)*pow(max(0.0,dot(n,normalize(vec3(-0.15,0.947,0.56)))),31.0);
 	finish = mix(finish,mix(vec3(0.24,0.965,0.888),vec3(1.0,0.33,0.074),smoothstep(0.68,1.0,heat)),filament);
 	finish += vec3(0.28,0.876,0.764)*spark*0.19;
 	if (kit >= 0) {
 		finish *= vec3(0.68,0.74,0.9);
 		finish += vec3(0.10,0.09,0.05)*max(0.0,n.y);
 		finish += vec3(0.1,0.31,0.31)*edge*0.64;
+	}
+	// Static stops on the receiver live at the -287 mm section. The needle
+	// sweeps clockwise from the left stop to the right as the rifle heats.
+	float radius = length(vec2(local.x,local.y+0.012));
+	if (local.z > -0.289 && local.z < -0.285 && radius > 0.041 && radius < 0.061) {
+		finish = vec3(0.625,0.934,0.826);
+		if (local.x>0.0 && local.y<0.014) {
+			finish = local.y < -0.015 ? vec3(1.0,0.273,0.087) : vec3(1.0,0.739,0.198);
+		}
 	}
 	ALBEDO = finish;
 }

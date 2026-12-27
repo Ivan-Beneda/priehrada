@@ -1,5 +1,5 @@
 PRIEHRADA  /  SPILLWAY
-Brezová    •    Windows x64    •    1.1.0
+Brezová    •    Windows x64    •    1.2.0
 
 SLOVENSKY
 
@@ -14,7 +14,7 @@ Brezová je vymyslené miesto.
 Nočná smena má ďalšie štyri oblasti. Otvor ju v hlavnom menu.
 Oblúk prerazí k druhému stroju po štvrtom zásahu. S Ventilom úhyb
 schladí pušku a zruší blízke strely. Strieľaj do očíslovaných relé
-podľa podčiarknutého čísla. Keď letí Lucerna, zostaň v jej kruhu.
+podľa rozsvieteného čísla so šípkou. Keď letí Lucerna, zostaň v jej kruhu.
 V tuneli 06B podrž E pri jednom z dvoch pultov. Ľavý stlmí vlny.
 Pravý spustí sirénu. Nájdi všetkých osem pások a zmeň koniec.
 Pásky si prečítaš v pauze.
@@ -31,7 +31,11 @@ Pásky si prečítaš v pauze.
   F1                   návod
   M                    stlmenie zvuku
 
-V menu použi šípky a Enter alebo myš. Jazyk zmeníš v hlavnom menu.
+Položku vyber šípkami, číslom 1 až 8 alebo myšou. Home a End presunú
+výber na prvú a poslednú položku. Potvrď ho klávesom Enter alebo
+kliknutím. Jazyk zmeníš v hlavnom menu.
+Veľký ciferník vľavo meria pancier, menší štít. Dvojitá šípka znamená
+úhyb. Teplotu čítaj na zadnej strane pušky. Čas a skóre nájdeš v pauze.
 V nastaveniach môžeš upraviť klávesy, citlivosť, rýchlosť hry, pomoc
 pri mierení, zorné pole, veľkosť ukazovateľov aj pohyb pušky.
 
@@ -59,7 +63,7 @@ fictional setting.
 Choose Night Watch from the main menu for four more areas. Every fourth
 hit with the Arc kit jumps to a second target. Relief cools the rifle
 and clears nearby shots when you dash. Shoot the numbered relays in
-the order underlined. Keep the Lantern inside its link radius. At 06B,
+the order shown by the lit contact and arrow. Keep the Lantern inside its link radius. At 06B,
 hold E at either panel. Left calms the water. Right sounds the siren.
 Find all eight tapes to change the ending. Read them in the pause menu.
 
@@ -75,8 +79,11 @@ Find all eight tapes to change the ending. Read them in the pause menu.
   F1                   how to play
   M                    mute
 
-Use arrows and Enter or a mouse in the menu. Choose Jazyk to switch
-languages. Settings include key bindings, sensitivity, game speed,
+Select a row with arrows or numbers 1 to 8. Home and End reach the first
+and last entries. Press Enter or click to confirm. Jazyk changes language.
+Read armour on the large dial, shield on the smaller one. The double arrow
+indicates dash. Read heat on the rifle. Pause to check time and score.
+Settings include key bindings, sensitivity, game speed,
 aim assist, field of view, HUD size, reduced motion and more.
 
 Sentries wait for you to move or fire. Face incoming orange shots and

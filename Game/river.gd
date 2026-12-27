@@ -6,8 +6,8 @@ const Rig := preload("res://rig.gd")
 const Flux := preload("res://flux.gd")
 const Works := preload("res://works.gd")
 const Horizon := preload("res://horizon.gd")
-const SKIES := [Color("2788c0"), Color("238fbc"), Color("348eb3"), Color("537caa"), Color("212955"), Color("141f42"), Color("101e43"), Color("41437f")]
-const RIMS := [Color("e9eddc"), Color("f5edda"), Color("e9e9d8"), Color("ffd4ad"), Color("e5836f"), Color("587697"), Color("496b9d"), Color("fcaa78")]
+const SKIES := [Color("336286"), Color("406f83"), Color("3b6780"), Color("525d7a"), Color("212955"), Color("141f42"), Color("101e43"), Color("41437f")]
+const RIMS := [Color("c5cec8"), Color("d2c8b4"), Color("bbcac6"), Color("ecb891"), Color("e5836f"), Color("587697"), Color("496b9d"), Color("fcaa78")]
 const AMBIENT := [Color("a7c7da"), Color("a4c4d2"), Color("b4cfe0"), Color("c7b7bf"), Color("718ec5"), Color("718db8"), Color("6282b4"), Color("988cb6")]
 const SUN := [Color("ffedce"), Color("fff3dc"), Color("ffe6bd"), Color("ffbf89"), Color("ffa267"), Color("a6c4df"), Color("91bff8"), Color("ff9f66")]
 
@@ -43,10 +43,11 @@ func _ready() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = Sky.new()
 	sky.shader = preload("res://shaders/sky.gdshader")
+	sky.set_shader_parameter("field",preload("res://weather.gd").grain())
 	env.sky.sky_material = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_energy = 0.61
-	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
 	env.fog_depth_begin = 20
@@ -58,7 +59,7 @@ func _ready() -> void:
 	add_child(atmosphere)
 	light.light_energy = 0.78
 	light.shadow_enabled = true
-	light.shadow_bias = 0.22
+	light.shadow_bias = 0.135
 	light.shadow_normal_bias = 1.73
 	light.directional_shadow_max_distance = 58
 	light.directional_shadow_blend_splits = true
@@ -103,7 +104,7 @@ func prepare(p: Patrol) -> void:
 		sun = Vector3(-0.49, 0.46, -0.96) if s == 4 else Vector3(0.43, 0.72, -0.79)
 		if s == 7:
 			sun = Vector3(-0.51, 0.27, -0.98)
-	light.light_energy = 0.481 if dark else 0.78
+	light.light_energy = 0.456 if dark else 0.668
 	light.look_at(-sun, Vector3.UP)
 	light.light_color = SUN[s]
 	sky.set_shader_parameter("zenith", SKIES[s])
@@ -111,8 +112,8 @@ func prepare(p: Patrol) -> void:
 	sky.set_shader_parameter("sun", sun.normalized())
 	sky.set_shader_parameter("night", dark)
 	sky.set_shader_parameter("high", SUN[s] if dark else Color(0.99,0.956,0.836))
-	atmosphere.environment.fog_depth_begin = 9 if dark else 20
-	atmosphere.environment.fog_depth_end = 264 if dark else 345
+	atmosphere.environment.fog_depth_begin = 7 if dark else 12
+	atmosphere.environment.fog_depth_end = 197 if dark else 257
 	atmosphere.environment.fog_density = 0.68 if dark else 0.81
 	atmosphere.environment.ambient_light_color = AMBIENT[s]
 	atmosphere.environment.fog_light_color = RIMS[s]
@@ -136,7 +137,7 @@ func quality(detail: bool) -> void:
 	fine = detail
 	light.shadow_enabled = fine
 	if atmosphere.environment:
-		atmosphere.environment.ambient_light_energy = 0.67 if dark else 0.61 if fine else 0.76
+		atmosphere.environment.ambient_light_energy = 0.64 if dark else 0.492 if fine else 0.615
 	if house:
 		house.detail(fine)
 
@@ -187,6 +188,8 @@ func pose(p: Patrol) -> void:
 		lens.fov = 57.0
 		lens.position = Vector3(-10.96, 4.81, 3.27)
 		lens.look_at(Vector3(6.78, 4.96, -15.7))
+		if ratio>=1.147:
+			lens.rotate_y(-0.49 if not dark else -0.317)
 		if ratio < 1.147:
 			lens.position = Vector3(-3.76, 11.92, 3.27)
 			lens.fov = 70.0
@@ -214,7 +217,7 @@ func pose(p: Patrol) -> void:
 				lens.look_at(boat.root.position + Vector3.UP*1.37)
 				lens.rotate_object_local(Vector3.RIGHT, -0.324)
 			else:
-				lens.rotate_y(0.268)
+				lens.rotate_y(-0.292)
 	else:
 		lens.position = p.eye()
 		lens.rotation = Vector3(p.pitch, -p.yaw, 0)

@@ -60,6 +60,7 @@ func _ready() -> void:
 	ui.p = p
 	ui.helm = helm
 	ui.lens = river.lens
+	ui.gun = river.tool.root
 	add_child(ui)
 	apply_choices()
 	change("title")
@@ -284,6 +285,16 @@ func bind_key(code: int) -> void:
 
 func menu_key(code: int) -> void:
 	if ui.rows.is_empty():
+		return
+	if code>=KEY_1 and code<=KEY_8 and code-KEY_1<ui.rows.size():
+		ui.selection = code-KEY_1
+		ui.queue_redraw()
+		sound.emit("tap")
+		return
+	if code in [KEY_HOME,KEY_END]:
+		ui.selection = 0 if code==KEY_HOME else ui.rows.size()-1
+		ui.queue_redraw()
+		sound.emit("tap")
 		return
 	var current: Dictionary = ui.rows[ui.selection]
 	match code:

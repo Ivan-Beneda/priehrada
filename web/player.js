@@ -44,8 +44,8 @@
     show(reader, t('Textové menu · F2', 'Text menu · F2'));
     show(by('close'),t('Späť do hry','Back to game'));
     show(by('terms'), t('Licencie','Licences'));
-    show(hint, t('Šípky menia výber. Enter ho potvrdí. P je pauza, F2 otvorí textové menu. Tab presunie zameranie mimo hry.',
-      'Arrow keys select. Enter confirms. P pauses and F2 opens the text menu. Tab leaves the game.'));
+    show(hint, t('Výber zmeň šípkami alebo číslami 1 až 8. Enter ho potvrdí. P je pauza, F2 otvorí textové menu. Tab presunie zameranie mimo hry.',
+      'Select with arrows or numbers 1 to 8. Enter confirms. P pauses and F2 opens the text menu. Tab leaves the game.'));
     canvas.setAttribute('aria-label', t('Priehrada. Enter spustí hru.', 'Spillway. Press Enter to play.'));
     if (!active && !failed) show(status, t('Pripájam rozvádzače…', 'Connecting switchgear…'));
   }
@@ -234,7 +234,7 @@
     clearTimeout(timer);
     release();
     cover.hidden = false;
-    reader.hidden = panel.hidden = digits.hidden = progress.hidden = true;
+    reader.hidden = panel.hidden = by('meter').hidden = progress.hidden = true;
     document.body.dataset.ready = 'error';
     show(status,t('Spustenie zlyhalo. Skontroluj pripojenie a podporu WebGL 2.',
       'Could not start. Check your connection and WebGL 2 support.'));
@@ -305,6 +305,7 @@
         if (total <= 0 || !loaded || failed || active) return;
         progress.value = Math.max(progress.value,Math.min(.99,loaded/total));
         show(digits,Math.floor(progress.value*100) + ' %');
+        by('meter').style.setProperty('--needle', String(progress.value*232-116)+'deg');
         if (progress.value > .97) show(status,t('Spúšťam hliadku…','Starting patrol…'));
       },
       onExit(code) { fail('Engine exited with ' + code); }

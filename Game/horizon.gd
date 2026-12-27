@@ -1,5 +1,5 @@
 extends RefCounted
-## Low-poly silhouette bands and wooded banks around the fictional reservoir.
+## Folded rock strata and layered spruce stands around the reservoir.
 ## Seeded once, then submitted as two static meshes.
 
 const Batch := preload("res://batch.gd")
@@ -16,7 +16,7 @@ const LIGHTS := [
 const LEAVES := [Color("175d58"), Color("25705e"), Color("437862"), Color("32685b"), Color("57865f")]
 const CENTRE := Vector3(0, 0, -26)
 var hills := Batch.new()
-var wisps := Batch.new()
+var branches := Batch.new()
 var rng := RandomNumberGenerator.new()
 
 func run(parent: Node3D, sector: int) -> void:
@@ -25,18 +25,18 @@ func run(parent: Node3D, sector: int) -> void:
 		ridge(layer, LIGHTS[sector][layer])
 	for side in [-1, 1]:
 		bank(side, sector)
-	for i in 17:
-		var theta := TAU * (i + rng.randf_range(-0.2, 0.2)) / 17
-		var place := CENTRE + Vector3(sin(theta) * 295.0, rng.randf_range(70, 186), cos(theta) * 295)
-		cloud(place, theta, rng.randf_range(12, 31), sector)
-	var paint := StandardMaterial3D.new()
-	paint.vertex_color_use_as_albedo = true
-	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var rock := ShaderMaterial.new()
+	rock.shader = preload("res://shaders/gorge.gdshader")
+	rock.set_shader_parameter("field",preload("res://weather.gd").grain())
+	var leaves := ShaderMaterial.new()
+	leaves.shader = rock.shader
+	leaves.set_shader_parameter("field",preload("res://weather.gd").grain())
+	leaves.set_shader_parameter("spruce",true)
 	if sector >= 4:
-		paint.albedo_color = Color("acbede") if sector == 7 else Color("829ebd")
-	hills.build(parent, paint, "Gorge", false)
-	wisps.build(parent, paint, "Clouds", false)
+		for coat in [rock,leaves]:
+			coat.set_shader_parameter("tint",Color("a2adb9") if sector == 7 else Color("657fa6"))
+	hills.build(parent,rock,"Gorge",false)
+	branches.build(parent,leaves,"Reservoir spruce",false)
 
 func ridge(layer: int, base: Color) -> void:
 	var distance := 106 + layer * 52
@@ -46,12 +46,13 @@ func ridge(layer: int, base: Color) -> void:
 	var first := Vector3.ZERO
 	var start := Vector3.ZERO
 	var first_mid := Vector3.ZERO
-	var count := 106 + 12 * layer
+	var count := 481 + 31 * layer
 	for i in count + 1:
 		var angle := TAU * i / count
 		var crest := 0.245 + layer * 0.045
 		crest += sin(angle * 5 + layer * 1.22) * 0.113 + cos(angle * 8 + layer) * 0.049
-		crest += rng.randf_range(-0.05, 0.047)
+		crest += sin(angle*16+sin(angle*33.0))*0.021+cos(angle*72+layer*11)*0.008
+		crest += rng.randf_range(-0.0084, 0.0092)
 		crest *= 0.73 + 0.35 * absf(sin(angle))
 		var dir := Vector3(sin(angle), 0, cos(angle))
 		var top := CENTRE + distance * (dir + Vector3.UP * crest)
@@ -72,7 +73,7 @@ func ridge(layer: int, base: Color) -> void:
 			hills.tri(middle, prior, prior_mid, shade)
 			hills.tri(middle, prior_mid, bottom, base)
 			hills.tri(lower, middle, bottom, shade)
-			if layer > 1 and top.y > distance * 0.363:
+			if layer > 1 and top.y > distance * 0.47:
 				var a := top.lerp(prior, 0.975).lerp(CENTRE, 0.004)
 				var b := top.lerp(middle, rng.randf_range(0.19, 0.53)).lerp(CENTRE, 0.004)
 				hills.tri(top.lerp(CENTRE, 0.004), a, b, face.lightened(0.36))
@@ -99,7 +100,7 @@ func bank(side: int, sector: int) -> void:
 			hills.tri(b, foot, lip, Color("678879").darkened(rng.randf() * 0.15))
 			hills.face(b, lip, highline, c, Color("537b65"))
 			hills.face(c, highline, needle, d, Color("437469"))
-		for j in 6:
+		for j in 13:
 			var t := rng.randf_range(0.0, 1.0)
 			var origin := b.lerp(c, t) - Vector3.UP
 			origin.z += rng.randf_range(-1.96, 1.96)
@@ -110,34 +111,11 @@ func bank(side: int, sector: int) -> void:
 		needle = d
 
 func fir(base: Vector3, height: float, tone: Color) -> void:
-	for part in 2:
-		var p := base + Vector3.UP * height * 0.36 * part
-		var top := base + Vector3.UP * height * (0.78 + part * 0.22)
-		var w := height * (0.221 - part * 0.054)
-		for edge in 4:
-			var a := Vector3(cos(edge * PI / 2), 0, sin(edge * PI / 2))
-			var b := Vector3(-a.z, 0, a.x)
-			hills.tri(p + a * w, p + b * w, top, tone.lightened(0.031 * part).darkened(0.046 * edge))
-
-func cloud(p: Vector3, theta: float, scale: float, sector: int) -> void:
-	var flank := Vector3(cos(theta), 0, -sin(theta))
-	var outward := Vector3(sin(theta), 0, cos(theta))
-	var light := Color("fbf6e5") if sector < 3 else Color("ffddc3")
-	var shade := Color("e1ece9") if sector < 3 else Color("e7b5ab")
-	if sector >= 4:
-		light = Color("fc947c") if sector == 7 else Color("455572")
-		shade = Color("8b546b") if sector == 7 else Color("242f50")
-	for i in 6:
-		var radius := scale * rng.randf_range(0.57, 1.04)
-		var centre := p + flank * scale * (i * 0.91 - 2.4) + outward * rng.randf_range(0, 6)
-		var h := radius * rng.randf_range(0.33, 1.09)
-		var prev := centre + flank * radius
-		for j in range(1, 10):
-			var angle := j * PI / 9
-			var edge := centre + flank * cos(angle) * radius + Vector3.UP * sin(angle) * h
-			wisps.tri(centre, prev, edge, light)
-			prev = edge
-		wisps.tri(centre + flank * radius, centre - flank * radius, centre - Vector3.UP * radius * 0.19, shade)
-	for i in 3:
-		var c := p - Vector3.UP * scale * (0.24 + i * 0.12) - flank * scale * (1.01 + 1.53 * i)
-		wisps.sheet(c, flank * scale * rng.randf_range(0.49, 1.68), Vector3.UP * 0.49, shade)
+	var lean := rng.randf_range(-0.11,0.11)
+	var axis := rng.randf_range(-1.51,1.51)
+	var crown := Vector3(lean,1.0,0.019)*height
+	var width := height*rng.randf_range(0.18,0.296)
+	for i in 2:
+		var azimuth := axis+i*PI*0.5
+		var bough := Vector3(cos(azimuth),0,sin(azimuth))*width
+		branches.face(base-bough,base+bough,base+bough+crown,base-bough+crown,tone)

@@ -1,4 +1,4 @@
-extends "res://engrave.gd"
+extends "res://kit.gd"
 ## Visual equivalents of shots, incoming salvos, pressure and radio traffic.
 ## The reticle is on the physical centre ray. No cosmetic camera roll.
 
@@ -12,16 +12,6 @@ var mouse_free := false
 func announce(text: String, seconds := 1.7) -> void:
 	saved_title = text
 	notice_age = seconds
-
-func meter(x: float, y: float, width: float, value: float, ink: Color, d := 6.0, count := 1) -> void:
-	var gap := 2.0 if count > 1 else 0.0
-	var part := (width + gap) / count - gap
-	for j in count:
-		var left := x + j * (part + gap)
-		block(left, y, part, d, FAINT)
-		var fill := clampf(value * count - j, 0, 1)
-		if fill > 0.001:
-			block(left, y, fill * part, d, ink)
 
 func reticle(centre: Vector2) -> void:
 	var target := p.closest(p.look())
@@ -71,128 +61,89 @@ func reticle(centre: Vector2) -> void:
 		poly([centre + out * (size + 15), centre + out * size + out.orthogonal() * 6,
 			centre + out * size - out.orthogonal() * 6], RED)
 
-func code_strip(x: float, y: float, width: float, compact: bool) -> void:
-	var size_px := 20.0 if compact else 27.0
-	for i in p.watch.sequence.size():
-		var ink := BRASS if i == p.watch.pointer else AQUA if i < p.watch.pointer else FAINT
-		if i == p.watch.pointer and p.watch.mistake > 0:
-			ink = RED
-		var cell := width / p.watch.sequence.size()
-		var start := x + cell*i
-		block(start, y, cell-4, size_px, ink)
-		if i == p.watch.pointer:
-			block(start, y+size_px+1, cell-4, 2.4, WHITE)
-		elif i < p.watch.pointer:
-			line(Vector2(start+2,y+size_px-2),Vector2(start+cell-6,y+2),INK,1.8)
-		var digit := str(1 + int(p.watch.sequence[i]))
-		write(start + (cell-4)*0.5,y + size_px*0.79,digit,size_px*0.85,INK if i <= p.watch.pointer else MIST,MONO,CENTRE,cell-5)
+func bulb(at: Vector2, r: float, ink: Color, lit: bool) -> void:
+	dot(at,r+1.3,GRAPHITE)
+	dot(at,r,BEZEL)
+	dot(at,r*0.78,GRAPHITE)
+	dot(at,r*0.64,ink if lit else ink.darkened(0.64))
+	arc(at,r*0.47,3.54,4.87,Color("fffff68c"),r*0.17)
+
+func code_strip(at: Vector2, small: bool) -> void:
+	# Lamps become outlined numbers in the same order as the physical relays.
+	var slots := p.watch.sequence.size()
+	var interval := 32.0 if small else 40.0
+	for i in slots:
+		var live := i == p.watch.pointer
+		var done := i < p.watch.pointer
+		var ink := AMBER if live else SEA if done else SILVER
+		if live and p.watch.mistake > 0:
+			ink = HOT
+		var centre := at+Vector2.RIGHT*interval*(i-0.5*(slots-1))
+		if i<slots-1:
+			line(centre,centre+Vector2.RIGHT*interval,GRAPHITE,4.1)
+			line(centre,centre+Vector2.RIGHT*interval,BEZEL,1.9)
+		var r := 13.79 if small else 16.3
+		bezel(centre,r,ink if done or live else RUBBER)
+		if live:
+			poly([centre+Vector2(-5,r+7),centre+Vector2(5,r+7),centre+Vector2(0,r+1)],ink)
+		if done:
+			stroke([centre+Vector2(-5,0),centre+Vector2(-0.2,4.5),centre+Vector2(5.5,-4.5)],GRAPHITE,2.52)
+		else:
+			write(centre.x,centre.y+5.9,str(1+int(p.watch.sequence[i])),17,GRAPHITE if live else WHITE,MONO,CENTRE,16.0)
 
 func status() -> void:
-	var pad := 11.0 if narrow or squat else 22.0
-	var x := pad
-	var y := pad
-	var compact := squat or narrow
-	var tall := 47.0 if compact else 67.0
-	var span := 191.0 if compact else 251.0
-	var plate_ink := INK if cfg.contrast else GLASS
-	plate(x, y, span, tall, plate_ink, 10)
-	block(x, y, 4.0, tall, ORANGE)
-	write(x+13,y+(17 if compact else 22),cfg.code(p.index()),15 if compact else 17,BRASS,MONO)
-	write(x+(52 if compact else 61), y+(17 if compact else 22), cfg.area(p).to_upper(), 16 if compact else 19, MIST, FACE, LEFT, span-72)
-	if p.state == Patrol.RELAY:
-		code_strip(x+11,y+(22 if compact else 30),span-19,compact)
+	var small := squat or narrow
+	var x := w*0.5
+	var y := 18.5 if small else 30.0
+	var radio_label := cfg.code(p.index())+"   "+cfg.area(p).to_upper()
+	var task := cfg.task(p)
+	var width := minf(270.0 if small else 344.0,w-139)
+	if small:
+		radio_label = cfg.code(p.index())+"   "+task
 	else:
-		write(x+13,y+(38 if compact else 53),cfg.task(p),21 if compact else 27,WHITE,HEAVY,LEFT,span-19)
-	if p.watch.active():
-		meter(x+6, y+tall-3, span-22, p.watch.ratio(), AQUA if p.watch.nearby else BRASS, 3)
-	elif p.state == Patrol.REROUTE:
-		var outer := compact or w < 926
-		var left := x if outer else x+span+8
-		var top := y+tall+5 if outer else y
-		if not outer:
-			plate(left, top, 213, tall, plate_ink)
-			write(left+12,top+23,t("1   STAVIDLÁ","1   GATES"),18,AQUA,MONO)
-			write(left+12,top+50,t("2   SIRÉNA","2   SIREN"),18,BRASS,MONO)
-	if p.state == Patrol.CROSS and p.bridge < 1:
-		meter(x+6, y+tall-3, span-22, p.bridge, AQUA, 3)
-	if not compact:
-		var end_x: float = w - pad - (helm.buttons.pause[1] * 2.92 / unit if helm.touch else 0.0)
-		var top_w := 167.0
-		plate(end_x-top_w, y, top_w, tall, plate_ink)
-		write(end_x-13, y+32, "%06d" % p.total, 29, PAPER, MONO, RIGHT)
-		symbol("buoy", Vector2(end_x-top_w+21, y+49), 9, BRASS)
-		write(end_x-top_w+37, y+55, str(p.hauled)+"/8", 15, WHITE, MONO)
-		write(end_x-13, y+55, cfg.duration(p.tick_time), 15, MIST, MONO, RIGHT)
-		if not helm.touch:
-			var hint := t("P  PAUZA", "P  PAUSE") if not helm.pad else t("START  PAUZA", "START  PAUSE")
-			write(end_x-6, y+tall+22,hint,15,WHITE,MONO,RIGHT,171,4)
-	else:
-		var edge: float = w - pad - (helm.buttons.pause[1] * 2.97 / unit if helm.touch else 0.0)
-		var right_w := minf(123.0, edge - x - span - 6)
-		plate(edge-right_w,y,right_w,tall,plate_ink)
-		write(edge-9,y+19,"%06d" % p.total,17,WHITE,MONO,RIGHT,right_w-14)
-		symbol("buoy", Vector2(edge-right_w+13,y+32),7,BRASS)
-		write(edge-9,y+37,str(p.hauled)+"/8",14,MIST,MONO,RIGHT)
+		write(x,y+26.0,task,23.5,WHITE,HEAVY,CENTRE,width,4)
+	var px := 16.0 if small else 14.6
+	var half := minf(text_width(radio_label,px,MONO),width)*0.5+13.0
+	var ink := WHITE if small else ECRU
+	write(x,y,radio_label,px,ink,MONO,CENTRE,width,4)
+	if not small:
+		# Each pair represents a pump station. The current contact glows amber.
+		for i in 8:
+			var side := -1.0 if i<4 else 1.0
+			var index := 3-i if i<4 else i-4
+			var lamp_at := Vector2(x+side*(half+index*11+floori(index*0.5)*3),y-6)
+			var active := i==p.index()%8
+			var passed := i<p.valves
+			bulb(lamp_at,4.6 if active else 3.1,SEA if passed else AMBER if active else OXIDE,passed or active)
+	if p.state==Patrol.RELAY:
+		code_strip(Vector2(x,y+(24 if small else 53)),small)
+	elif p.state==Patrol.REROUTE:
+		var text := t("1  STAVIDLÁ      2  SIRÉNA","1  GATES      2  SIREN")
+		write(x,y+(23 if small else 48),text,15 if small else 17,AMBER,MONO,CENTRE,w-104,4)
+	elif p.watch.active() or (p.state==Patrol.CROSS and p.bridge<1.0):
+		var value := p.watch.ratio() if p.watch.active() else p.bridge
+		var pos := Vector2(x,y+(9 if small else 35))
+		for i in 17:
+			var offset := pos+Vector2((i-8)*6.52,0)
+			var end := offset+Vector2.DOWN*(7 if i%4==0 else 4)
+			var filled := i <= floori(value*16.0)
+			line(offset,end,GRAPHITE,4.0)
+			line(offset,end,SEA if filled else BEZEL,2.4)
 	if p.captain:
-		var width := minf(w-(34 if compact else 541),328.0)
-		x = (w-width)*0.5
-		y = tall+pad+5 if compact else pad
-		plate(x, y, width, 34, plate_ink, 5)
-		var boss := t("STRÁŽCA", "LOCK KEEPER") if p.upstream() else t("KARUSEL", "CAROUSEL")
-		write(w/2, y+19,boss + "    " + str(1+p.captain.phase) + "/3",17,WHITE,HEAVY,CENTRE,width-13)
-		meter(x+9,y+23,width-18,p.captain.health/p.captain.maximum,ORANGE,6,3)
-
-func instruments() -> void:
-	var pad := 11.0 if squat or narrow else 22.0
-	var x := pad
-	var y := h - pad - 67
-	var plate_ink := INK if cfg.contrast else GLASS
-	var hp := BRASS if p.armour <= 35 else WHITE
-	var power := AQUA if p.lock <= 0 else ORANGE
-	var heat := ORANGE if p.hot > 0 else BRASS
-	var heat_ratio := p.heat / 100.0
-	if helm.touch or narrow:
-		var inset: float = helm.buttons.fire[1] * 5.6 / unit if helm.touch else 0.0
-		var width := minf(335, w - pad * 2.0)
-		var height := 39.0
-		y = h - pad - height
-		if helm.touch and (narrow or w - inset * 1.64 < 279):
-			y = pad + 53.0 + (38.0 if p.captain else 0.0)
-		elif helm.touch:
-			width = minf(295,w - inset * 1.68)
-		x = (w-width)*0.5
-		plate(x,y,width,height,plate_ink,6)
-		var d := width / 3.0
-		for i in 3:
-			var colour: Color = [hp,power,heat][i]
-			var key: String = ["armour","guard","heat"][i]
-			var val: float = [p.armour, p.strength, p.heat][i]
-			symbol(key, Vector2(x+15+i*d,y+15),8,colour)
-			write(x+d*(i+1)-10,y+22,str(ceili(val)),18,colour,MONO,RIGHT,d-29)
-			meter(x+10+i*d,y+27,d-20,val*0.01,colour,5)
-		return
-	var ww := 234.0 if squat else 286.0
-	var tall := 53.0 if squat else 67.0
-	y = h-pad-tall
-	plate(x,y,ww,tall,plate_ink)
-	symbol("armour",Vector2(x+25,y+tall*.5),13,hp)
-	write(x+48, y+tall*.5+14,str(ceili(p.armour)),39,hp,HEAVY)
-	var offset := 115.0
-	var margin := ww-offset-13
-	symbol("guard",Vector2(x+offset,y+tall*.27),9,power)
-	meter(x+offset+19,y+tall*.27-4,margin-18,p.strength*.01,power,8,5)
-	symbol("dash",Vector2(x+offset,y+tall*.68),8,PAPER)
-	meter(x+offset+19,y+tall*.68-3,margin-18,1.0-p.rest/Patrol.RECHARGE,PAPER,5)
-	var panel := 168.0 if squat else 193.0
-	x = w-pad-panel
-	plate(x,y,panel,tall,plate_ink)
-	symbol("heat",Vector2(x+23,y+tall*.39),10,heat)
-	var name := cfg.outfit(p.watch.kit).to_upper() if p.upstream() else t("TEPLO","HEAT")
-	write(x+44,y+tall*.39+6,name,17,MIST,FACE)
-	if p.upstream() and p.watch.kit == Patrol.Watch.ARC and p.state == Patrol.DEFEND:
-		meter(x+13,y+tall-6,panel-29,p.circuit/4.0,AQUA,3,4)
-	write(x+panel-14,y+tall*.39+7,str(ceili(p.heat))+"%",20,heat,MONO,RIGHT)
-	meter(x+13,y+tall*.64,panel-29,heat_ratio,heat,9,10)
+		var bot := p.captain
+		var mark := t("STRÁŽCA", "LOCK KEEPER") if p.upstream() else t("KARUSEL", "CAROUSEL")
+		var at := lens.unproject_position(bot.pos+Vector3.UP*(bot.radius+0.38))/unit
+		if not lens.is_position_behind(bot.pos) and Rect2(69,113,w-138,h-236).has_point(at):
+			at.y -= 32
+		else:
+			at = Vector2(x,y+(28 if small else 61))
+		var number := "   %d/3" % (1+bot.phase)
+		write(at.x,at.y,mark+number,16,AMBER,HEAVY,CENTRE,124,4)
+		var ratio := bot.health/bot.maximum
+		for i in 12:
+			var start := at+Vector2(-51 + i*8+(i>>2)*4,8)
+			line(start,start+Vector2(6.6,0),GRAPHITE,6.12)
+			line(start,start+Vector2(5.4,0),ORANGE if i < 12*ratio else BEZEL,3.1)
 
 func touch_keys() -> void:
 	var r := unit
@@ -322,9 +273,7 @@ func cue() -> String:
 		return t("Opusť kruh", "Leave the ring")
 	if p.state == Patrol.REROUTE:
 		if p.watch.spot < 0:
-			if not narrow and not squat and w >= 926:
-				return ""
-			return t("1   Stavidlá     /     2   Siréna","1   Gates     /     2   Siren")
+			return ""
 		var name := t("Stavidlá", "Gates") if p.watch.spot == 0 else t("Siréna", "Siren")
 		var key := "X" if helm.pad else cfg.key("use")
 		return name if p.automatic else t("Podrž ","Hold ") + key + "    " + name
@@ -357,35 +306,45 @@ func cue() -> String:
 		return t("Vráť sa k Lucerne", "Return to the Lantern")
 	return ""
 
-func toast(text: String, y: float, px: float, tone: Color, span: float, emblem := false) -> void:
-	var factor := 38.0 if emblem else 0.0
-	var extent := minf(text_width(text,px) + 32 + factor, span)
-	var tall := px + 13.0
-	var x := (w-extent)*0.5
-	plate(x,y,extent,tall,INK if cfg.contrast else GLASS,7)
-	if emblem:
-		symbol("radio",Vector2(x+20,y+tall*.5),10,AQUA)
-		block(x+38,y+7,1,tall-14,STEEL)
-	write(w*.5 + factor*.5,y + tall*.5 + px*.327,text,px,tone,FACE,CENTRE,extent-22-factor)
+func transmission(story: String, closing := false) -> void:
+	var small := narrow or squat or helm.touch
+	var px := 17.8 if small else 21.0
+	var x := 22.0 if small else 226.0
+	var width := minf(w-44,506) if small else minf(w*0.63-x,436)
+	var y := h-34.0
+	if not small and not display_heat:
+		x += 37.0
+		width = maxf(221,width-37.0)
+	if small or closing:
+		x = w*0.5
+		width = minf(w-36.0,607.0)
+		y = h-41.0 if closing else (112.0 if narrow else 86.0 if squat else 145.0)
+	if closing:
+		px = 19.0 if small else 25.0
+	var lines: Array[String] = []
+	var last := ""
+	for word in story.split(" ",false):
+		var trial := word if last.is_empty() else last+" "+word
+		if text_width(trial,px)>width and not last.is_empty():
+			lines.append(last)
+			last = word
+		else:
+			last = trial
+	if not last.is_empty():
+		lines.append(last)
+	if not small or closing:
+		y -= (lines.size()-1)*px*1.12
+	if not small and not closing:
+		var at := Vector2(x+8,y-px*1.4)
+		var channel := t("DISPEČING","DISPATCH") if p.awakened else t("SPOJENIE","COMMS")
+		symbol("radio",at,10.3,GRAPHITE,5.1)
+		symbol("radio",at,9.7,AMBER,2.31)
+		write(x+29,at.y+4.9,channel+"   /   "+str(p.hauled)+t(" Z 8 BÓJÍ"," OF 8 BUOYS"),14,AMBER,MONO,LEFT,width-36,4)
+	for message in lines:
+		write(x,y,message,px,WHITE,FACE,CENTRE if small or closing else LEFT,width,5)
+		y += px*1.12
 
 func instructions() -> void:
-	var y := h - 54
-	var width := w-40
-	var px := 22
-	if helm.touch or narrow:
-		y = 118 if narrow else 71 if squat else 101
-		if p.captain:
-			y += 39
-		width = minf(w-21, 534)
-		px = 18
-	elif squat:
-		y = 66
-		if p.captain:
-			y += 39
-		width = minf(w-21,510)
-		px = 18
-	else:
-		width = maxf(241,w-651)
 	var story := cfg.notice(p)
 	if notice_age > 0:
 		story = saved_title
@@ -403,15 +362,20 @@ func instructions() -> void:
 	elif not cfg.captions and notice_age <= 0:
 		story = ""
 	if not story.is_empty():
-		var marker := not (narrow or squat or width < 381)
-		if text_width(story, px) > width - (67 if marker else 24) and not helm.touch and not narrow and not squat:
-			y = h-137
-			width = minf(w-36,694.0)
-		toast(story,y,px,WHITE,width,marker)
+		transmission(story)
 	offbeat = cue()
 	if offbeat != "":
-		var at := h*.5 + minf(h*.116,79.0)
-		toast(offbeat,at,21 if not squat else 17,BRASS if p.saved<=0 else AQUA, minf(w-46,350))
+		var at := h*.5+minf(h*.116,79.0)
+		var critical := jump_warning or mortar_warning
+		var ink := SEA if p.saved>0 else AMBER
+		if critical:
+			ink = Color("ffe28a")
+			var warning := Vector2(w*0.5,at-28)
+			var tri := [warning+Vector2(-10,7),warning+Vector2(10,7),warning+Vector2(0,-10)]
+			poly(tri,AMBER)
+			stroke([tri[0],tri[1],tri[2],tri[0]],GRAPHITE,2.14)
+			write(warning.x,warning.y+5,"!",14,GRAPHITE,HEAVY,CENTRE)
+		write(w*0.5,at,offbeat,18 if squat else 23,ink,HEAVY,CENTRE,minf(w-50,362),4)
 
 func hud() -> void:
 	if p.state in [Patrol.WON, Patrol.ARRIVAL]:
@@ -421,7 +385,7 @@ func hud() -> void:
 			if p.hauled == 8:
 				text = t("Mám spojenie. Počujem ich oboch!", "Radio is up. I can hear both of them!")
 		if cfg.captions:
-			toast(text, h-66, 23, PAPER, minf(w-42,622), true)
+			transmission(text,true)
 		return
 	if helm.touch:
 		helm.layout(Vector2(w,h)*unit)

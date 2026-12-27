@@ -27,6 +27,8 @@ V [Brezova.blend](../art/Brezova.blend) sú pohyblivé diely s vlastnými osami.
 
 ## Rozhranie a vstup
 
+[Poľné prístroje vo verzii 1.2.0](CABINET.md) používajú spoločné prvky s ozubenými prstencami a kontrolkami strojovne.
+
 Typografia vychádza zo štítkov strojovne. [Saira Condensed](https://fontsource.org/fonts/saira-condensed) v rezoch 600 a 900 má miesto na dlhšie slovenské hlásenia. [IBM Plex Mono](https://fontsource.org/fonts/ibm-plex-mono) 600 udrží zarovnanie čísel na meradlách. Lokálne súbory WOFF2 obsahujú latinku aj rozšírenú latinku. [Licenčné texty](../Game/notices/) patria k obom rodinám.
 
 [Ovládanie](../Game/helm.gd) používa pri myši [screen_relative](https://docs.godotengine.org/en/stable/classes/class_inputeventmousemotion.html). Pri [dotykoch](https://docs.godotengine.org/en/stable/classes/class_inputeventscreendrag.html) si pre každý prst pamätá počiatočnú úlohu a poslednú polohu. Pohyb prsta na páčke tým neposunie zameriavač druhého prsta. Krátke stlačenie medzi dvoma fyzikálnymi krokmi sa spracuje aj po uvoľnení.
