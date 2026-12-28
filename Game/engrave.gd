@@ -194,6 +194,11 @@ func symbol(key: String, c: Vector2, r: float, ink: Color, bold := 2.6) -> void:
 		"coil":
 			for i in 3:
 				line(c-u*.81+v*(i-1)*.52, c+u*.81+v*(i-1)*.52, ink, weight)
+		"hook":
+			ring(c-v*0.69,r*0.268,ink,weight*0.816)
+			line(c-v*0.47,c+v*0.29,ink,weight)
+			arc(c-u*0.416+v*0.284,r*0.416,0,PI,ink,weight)
+			stroke([c-u*1.019+v*0.427,c-u*0.831,c-u*0.489+v*0.211],ink,weight)
 		"use":
 			ring(c, r*.86, ink, weight*.83)
 			for j in 3:

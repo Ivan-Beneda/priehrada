@@ -161,7 +161,9 @@ func touch_keys() -> void:
 			var tone := ORANGE if name == "fire" else AQUA if name == "guard" else PAPER
 			dot(at,size_px, tone if active else Color("082531be"))
 			ring(at,size_px,INK if active else tone,2.1)
-			symbol(name,at,size_px*0.53,INK if active else tone)
+			if name=="use":
+				ring(at,size_px-3.63,BRASS,1.87)
+			symbol("hook" if name=="use" else name,at,size_px*0.53,INK if active else BRASS if name=="use" else tone)
 			if name == "dash" and p.rest > 0:
 				arc(at, size_px - 4.0, -PI*0.5, TAU * (1.0 - p.rest / Patrol.RECHARGE) - PI*0.5, BRASS, 2.3)
 	unit = r
@@ -339,7 +341,8 @@ func transmission(story: String, closing := false) -> void:
 		var channel := t("DISPEČING","DISPATCH") if p.awakened else t("SPOJENIE","COMMS")
 		symbol("radio",at,10.3,GRAPHITE,5.1)
 		symbol("radio",at,9.7,AMBER,2.31)
-		write(x+29,at.y+4.9,channel+"   /   "+str(p.hauled)+t(" Z 8 BÓJÍ"," OF 8 BUOYS"),14,AMBER,MONO,LEFT,width-36,4)
+		var count := t(" Z 3 LISTOV"," OF 3 CARDS") if p is Wire.Courier else t(" Z 8 BÓJÍ"," OF 8 BUOYS")
+		write(x+29,at.y+4.9,channel+"   /   "+str(p.hauled)+count,14,AMBER,MONO,LEFT,width-36,4)
 	for message in lines:
 		write(x,y,message,px,WHITE,FACE,CENTRE if small or closing else LEFT,width,5)
 		y += px*1.12

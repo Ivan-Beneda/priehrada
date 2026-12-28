@@ -50,7 +50,9 @@ test('All static files work at the portfolio mount without remote services',asyn
 
 test('Screenshots are WebP game frames without XMP or EXIF metadata',async () => {
   for(const name of ['title','preview','strojovna','lavky','rozvadzac','karusel','prievoz',
-    'rele','lucerna','okruh','viadukt','majak','strazca','navrat']) {
+    'rele','lucerna','okruh','viadukt','majak','strazca','navrat',
+    'mail-cover','mail-winch','mail-line','mail-trolley','mail-cargo','mail-lift',
+    'mail-wash','mail-stamp','mail-return','mail-ema','mail-boat','mail-touch']) {
     const bytes = await file('docs/'+name+'.webp');
     assert.equal(bytes.subarray(8,12).toString(),'WEBP');
     assert(!bytes.includes('EXIF'));

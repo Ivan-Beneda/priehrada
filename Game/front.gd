@@ -20,7 +20,10 @@ func _draw() -> void:
 		return
 	measure(page != "play")
 	if page == "play":
-		hud()
+		if p is Mail:
+			mail_hud(p)
+		else:
+			hud()
 	else:
 		menu()
 
@@ -91,10 +94,12 @@ func cabinet() -> void:
 		fixing(point,5.1,1.43+j*1.07)
 
 func master_mark(left: float, y: float, extent: float, small: bool) -> void:
-	var on := page in ["won","night","night_confirm","archive","fieldbook"]
-	var alert := page in ["dead","confirm","night_confirm"]
+	var on := page in ["won","night","night_confirm","archive","fieldbook","mail","postbook","letters"]
+	var alert := page in ["dead","confirm","night_confirm","mail_confirm"]
 	var lamp := HOT if alert else SEA if on else SIGNAL
 	var name := t("VODNÉ DIELO BREZOVÁ","BREZOVÁ HYDRO STATION")
+	if p is Mail:
+		name = t("POŠTOVÁ TRAŤ   /   B9","LAKE MAIL   /   B9")
 	var r := 10.1 if small else 12.2
 	brand(Vector2(left+r,y),r,ECRU)
 	write(left+r*2.9,y+5.0,name,13.2 if small else 14.5,LETTER,MONO,LEFT,extent-143)
@@ -111,6 +116,8 @@ func header() -> float:
 	master_mark(x,y,wide,small)
 	y += 15 if small else 17
 	var px := (73.0 if title else 46.0) if small else (91.0 if title else 63.0)
+	if title and rows.size()>=8 and squat:
+		px = 52.0
 	var title_size := minf(px,floorf(wide*px/maxf(1.0,text_width(heading,px,HEAVY))))
 	y += title_size*0.79
 	write(x+0.9,y+2,heading,title_size,UNDER,HEAVY,LEFT,wide)
@@ -119,7 +126,10 @@ func header() -> float:
 		# A paint bridge across the letter counters echoes the tower stencil.
 		block(x,y-title_size*0.326,wide,maxf(1.4,title_size*0.025),Color("354837"))
 	y += 10.0 if small else 15.0
-	if not description.is_empty():
+	# With every save populated there are nine actions on Windows.
+	# Keep the area for input and the complete text in the F2 reader.
+	var dense := title and sheet_y+sheet_h-29.0-y < 57.0+22.0*rows.size()/unit
+	if not description.is_empty() and not dense:
 		var size_px := 18.0 if small else 20.5
 		y = paragraph(x,y+size_px*0.69,description,size_px,wide,LETTER,1.09)
 		y += 11 if small else 15
@@ -136,8 +146,13 @@ func foot() -> void:
 		legend = t("D-PAD  výber       A  potvrdiť","D-PAD  select       A  confirm")
 	if not rebinding.is_empty():
 		legend = t("Esc zruší nové priradenie.","Esc cancels reassignment.")
-	elif not cfg.writable:
+	elif not (cfg.post.writable if p is Mail else cfg.writable):
 		legend = t("Lokálne uloženie nie je dostupné.","Local saving is unavailable.")
+	elif page == "mail_confirm" and not cfg.post.slot.is_empty():
+		legend = cfg.code(cfg.post.slot.part)+"    "+cfg.mode(cfg.post.slot.level)
+	elif page=="mail" or (page=="won" and p is Mail):
+		var score: int = cfg.post.best[p.level if page=="won" else cfg.difficulty]
+		legend = t("REKORD POŠTY   ","MAIL RECORD   ")+str(score) if score else t("SAMOSTATNÉ ULOŽENIE","SEPARATE CHECKPOINT")
 	elif page == "night_confirm" and not cfg.night_slot.is_empty():
 		legend = cfg.code(cfg.night_slot.part) + "    " + cfg.mode(cfg.night_slot.level) + "    " + cfg.outfit(cfg.night_slot.kit)
 	elif page == "night":
@@ -154,7 +169,7 @@ func foot() -> void:
 	block(sheet_x,y-20,sheet_w,1.35,UNDER)
 	block(sheet_x,y-18.7,sheet_w,0.84,TRIM)
 	write(sheet_x,y,legend,13.7,LETTER,MONO,LEFT,sheet_w-59)
-	write(sheet_x+sheet_w,y,"1.2.0",13.1,SILVER,MONO,RIGHT,49)
+	write(sheet_x+sheet_w,y,"1.3.0",13.1,SILVER,MONO,RIGHT,49)
 
 func rotary(at: Vector2, r: float, key: String, current: bool) -> void:
 	var turn := 0.39

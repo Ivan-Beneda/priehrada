@@ -4,6 +4,7 @@ extends Node3D
 
 const Patrol := preload("res://patrol.gd")
 const Pilot := preload("res://pilot.gd")
+const Courier := preload("res://post_runner.gd")
 const Wire := preload("res://wire.gd")
 const River := preload("res://river.gd")
 const Helm := preload("res://helm.gd")
@@ -34,7 +35,7 @@ var last_touch := -1
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
-	checking = args.has("--verify-patrol") or args.has("--verify-night") or args.has("--verify-storage")
+	checking = args.has("--verify-patrol") or args.has("--verify-night") or args.has("--verify-storage") or args.has("--verify-mail")
 	manual = manual or checking
 	cfg.allowed = not manual and DisplayServer.get_name() != "headless"
 	cfg.detail = not OS.has_feature("web") or not DisplayServer.is_touchscreen_available()
@@ -101,12 +102,13 @@ func capture(on: bool) -> void:
 
 func change(screen: String, chosen := "") -> void:
 	helm.clear()
+	helm.line = p is Courier
 	credit = 0
 	dragged = -1
 	ui.rebinding = ""
 	ui.present(screen, chosen)
 	var active := screen == "play"
-	river.view = 1 if screen in ["title","confirm","night","night_confirm"] or (screen in ["guide","tips","options","display","access","controls","audio","walk_keys","tool_keys","fieldbook"] and resume_menu in ["title","night"]) else 0
+	river.view = 1 if screen in ["title","confirm","night","night_confirm","mail","mail_confirm"] or (screen in ["guide","tips","options","display","access","controls","audio","walk_keys","tool_keys","fieldbook","postbook"] and resume_menu in ["title","night","mail"]) else 0
 	sound.scene(active or screen in ["won","dead"])
 	capture(active and p.state != Patrol.ARRIVAL)
 	if not active:
@@ -115,6 +117,37 @@ func change(screen: String, chosen := "") -> void:
 		resume_menu = "title"
 		journey = "title"
 	report(true)
+
+func select_day() -> void:
+	if p is Courier:
+		p = Patrol.new()
+		ui.p = p
+	p.voyage(cfg.difficulty)
+	apply_choices()
+	river.flux.ingest(p)
+
+func mailroom() -> void:
+	p = Courier.new()
+	ui.p = p
+	(p as Courier).begin(cfg.difficulty)
+	apply_choices()
+	river.flux.ingest(p)
+	resume_menu = "mail"
+	change("mail")
+
+func launch_mail(continued: bool) -> void:
+	if p is not Courier:
+		return
+	if not continued or not cfg.post.resume(p):
+		(p as Courier).begin(cfg.difficulty)
+	apply_choices()
+	focus_factor = 0
+	ui.notice_age = 0
+	journey = "pause"
+	resume_menu = "pause"
+	cfg.remember(p)
+	river.flux.ingest(p)
+	change("play")
 
 func launch(continued: bool, night := false) -> void:
 	if not continued or not cfg.resume(p, night):
@@ -154,6 +187,15 @@ func back() -> void:
 			change(ui.fieldbook_parent, "fieldbook")
 		"archive":
 			change(ui.archive_parent, "archive")
+		"letters":
+			change(ui.archive_parent,"letters")
+		"postbook":
+			change(ui.fieldbook_parent,"postbook")
+		"mail":
+			select_day()
+			change("title","mail")
+		"mail_confirm":
+			change("mail","mail_start")
 		"night":
 			p.voyage(cfg.difficulty)
 			river.flux.ingest(p)
@@ -204,6 +246,28 @@ func invoke(id: String, direction := 1) -> void:
 			river.flux.ingest(p)
 			resume_menu = "night"
 			change("night")
+		"mail":
+			mailroom()
+		"mail_start":
+			if not cfg.post.slot.is_empty():
+				change("mail_confirm")
+			else:
+				launch_mail(false)
+		"mail_new":
+			launch_mail(false)
+		"mail_resume":
+			launch_mail(true)
+		"letters":
+			ui.archive_parent = ui.page
+			ui.tape = maxi(0,(p as Courier).last_letter)
+			change("letters")
+		"letter":
+			ui.tape = posmod(ui.tape+direction,3)
+			ui.present("letters","letter")
+			report(true)
+		"postbook":
+			ui.fieldbook_parent = ui.page
+			change("postbook")
 		"kit":
 			ui.kit = 1 - ui.kit
 			ui.present(ui.page, "kit")
@@ -248,9 +312,9 @@ func invoke(id: String, direction := 1) -> void:
 		"back":
 			back()
 		"home":
-			p.voyage(cfg.difficulty)
-			river.flux.ingest(p)
-			change("title")
+			var mail := p is Courier
+			select_day()
+			change("title","mail" if mail else "")
 		"pause":
 			pause()
 		"options","guide":
@@ -286,7 +350,7 @@ func bind_key(code: int) -> void:
 func menu_key(code: int) -> void:
 	if ui.rows.is_empty():
 		return
-	if code>=KEY_1 and code<=KEY_8 and code-KEY_1<ui.rows.size():
+	if code>=KEY_1 and code<=KEY_9 and code-KEY_1<ui.rows.size():
 		ui.selection = code-KEY_1
 		ui.queue_redraw()
 		sound.emit("tap")
@@ -368,7 +432,7 @@ func _input(e: InputEvent) -> void:
 		if e.keycode in [KEY_P, KEY_ESCAPE] and ui.page in ["play","pause"]:
 			back()
 			return
-		if e.keycode == KEY_F1 and ui.page in ["title","play","pause","dead","night"]:
+		if e.keycode == KEY_F1 and ui.page in ["title","play","pause","dead","night","mail"]:
 			pause()
 			if ui.page != "play":
 				invoke("guide")
@@ -519,10 +583,11 @@ func display(dt: float) -> void:
 		var focus := 1.0 if helm.focus and p.state != Patrol.ARRIVAL else 0.0
 		focus_factor = focus if cfg.still else move_toward(focus_factor,focus,dt*6.37)
 		real *= 0.1 * cfg.pace
-	elif not ui.page in ["title","night"] and not (ui.page == "won" and p.upstream() and not p.reduced):
+	elif not ui.page in ["title","night","mail"] and not (ui.page == "won" and (p.upstream() or p is Courier) and not p.reduced):
 		real = 0.0
 	river.fov = lerpf(cfg.fov,cfg.fov*0.68,focus_factor)
-	river.show_frame(p,real)
+	river.show_frame(p,real,helm.touch)
+	ui.gun = river.line.root if p is Courier else river.tool.root
 	ui.queue_redraw()
 	report()
 
@@ -539,6 +604,31 @@ func check_release() -> void:
 		await get_tree().process_frame
 		print("PRIEHRADA storage ",stage," ",valid)
 		get_tree().quit(0 if valid else 1)
+		return
+	if args.has("--verify-mail"):
+		var check := preload("res://post_pilot.gd").new()
+		check.branch = Courier.BELL if args.has("--bell") else Courier.MAIL
+		check.reflect = args.has("--return")
+		check.patient = true
+		var reached := 0
+		invoke("mail")
+		invoke("mail_start")
+		for batch in 331:
+			for j in 35:
+				reached |= 1 << p.yard
+				if p.state in [Patrol.DEAD,Patrol.WON]:
+					break
+				check.pilot(p)
+				tick(check.motion,check.camera,check.keys)
+			display(STEP)
+			await get_tree().process_frame
+			if p.state in [Patrol.DEAD,Patrol.WON]:
+				break
+		var won := reached==255 and ui.page=="won" and p.fallen==8 and p.hauled==3 and ui.overflow==0
+		won = won and (p as Courier).side==check.branch and cfg.post.slot.is_empty()
+		print("PRIEHRADA mail ",won," branch ",check.branch," lang ",cfg.t("sk","en")," steps ",check.ticks,
+			" machines ",p.fallen," seals ",p.hauled," score ",p.total," returns ",p.returned," overflow ",ui.overflow)
+		get_tree().quit(0 if won else 1)
 		return
 	var pilot := Pilot.new()
 	p.voyage()

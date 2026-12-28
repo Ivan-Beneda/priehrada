@@ -1,4 +1,4 @@
-extends "res://hud.gd"
+extends "res://post_hud.gd"
 ## Menu model. The same labelled actions drive pointer, touch, keyboard,
 ## gamepad and the optional HTML reading view.
 
@@ -56,12 +56,54 @@ func present(screen: String, chosen := "") -> void:
 				item("resume",t("Pokračovať","Continue"),"go",cfg.code(int(cfg.slot.part)))
 			item("start",t("Nová hliadka","New patrol"),"go")
 			item("night",t("Nočná smena","Night Watch"),"flag",cfg.code(int(cfg.night_slot.part)) if not cfg.night_slot.is_empty() else "05–08")
+			item("mail",t("Posledná pošta","The Last Mailboat"),"hook",cfg.code(int(cfg.post.slot.part)) if not cfg.post.slot.is_empty() else "P1–8")
 			option("difficulty",t("Náročnosť","Difficulty"),cfg.mode())
 			item("guide",t("Ako hrať","How to play"),"book")
 			item("options",t("Nastavenia","Settings"),"menu")
 			toggle_language()
 			if not OS.has_feature("web"):
 				item("quit",t("Ukončiť","Quit"),"back")
+		"mail":
+			heading = t("POSLEDNÁ POŠTA","THE LAST MAILBOAT")
+			description = t("Za hrádzou sa ozval starý zvon. Dostaň poštárku Emu na horný breh. Jediné lano unesie len jeden čln.",
+				"The old bell sounds below the dam. Bring Ema, the postmistress, to the upper bank. One cable can lift one boat.")
+			if not cfg.post.slot.is_empty():
+				item("mail_resume",t("Pokračovať","Continue"),"go",cfg.code(int(cfg.post.slot.part)))
+			item("mail_start",t("Vyraziť","Start ascent"),"go","P1")
+			option("difficulty",t("Náročnosť","Difficulty"),cfg.mode())
+			item("postbook",t("Navijak V-9","V-9 winch"),"hook")
+			item("guide",t("Ovládanie","Controls"),"aim")
+			item("options",t("Nastavenia","Settings"),"menu")
+			back()
+		"mail_confirm":
+			heading = t("ODZNOVA?","START OVER?")
+			description = t("Nahradíš iba uložený výstup v Poslednej pošte. Obe staršie hliadky ostanú uložené.",
+				"Replace the checkpoint for The Last Mailboat? Both earlier campaigns keep their own progress.")
+			item("back",t("Ponechať postup","Keep checkpoint"),"back")
+			item("mail_new",t("Nový výstup","New ascent"),"go",cfg.mode())
+		"postbook":
+			heading = t("NAVIJAK V-9","V-9 WINCH")
+			description = t("Mier na žltú kotvu. Hák vyrazí jediným stlačením. Počas presunu môžeš voľne mieriť.",
+				"Aim at a yellow anchor. Press the hook once to travel. You can look around as you cross.")
+			help = [
+				["use",t("Hák strhne pancier. Potom páľ.","Strip armour with the hook, then fire.")],
+				["fire",t("Traf číslo západky. Vozík sa pohne.","Hit the numbered catch to move the car.")],
+				["flag",t("Náklad potvrď druhým stlačením.","Press twice to confirm your load.")],
+				["hop",t("Vlnu preskoč. Štít na ňu nestačí.","Jump the wash. It bypasses the field.")],
+				["dash",t("Pri razníku stlač hák. Mieriť netreba.","Hook away from the stamp. No aim needed.")],
+				["guard",t("Odraz strelu do oka alebo traf bubny.","Return a shot at the eye or hit both drums.")]]
+			back()
+		"letters":
+			heading = t("POHĽADNICE","POSTCARDS")
+			description = cfg.post_stamp(tape,true) + "     /     "
+			description += cfg.post_stamp(tape,false) if p.mask & (1<<tape) else t("Obálka ostala pri vode. Nájdi ju na lávke.","The envelope is still on the landing.")
+			for i in 3:
+				var found := bool(p.mask & (1<<i))
+				var part: int = [0,1,3][i]
+				var name := cfg.either(cfg.ROOMS[part])
+				help.append(["radio" if found else "flag",cfg.code(16+part)+"   "+name+"     "+(t("Nájdená","Found") if found else "–")])
+			item("letter",t("Pohľadnica","Postcard"),"radio",str(tape+1)+"/3",true)
+			back()
 		"night":
 			heading = t("NOČNÁ SMENA","NIGHT WATCH")
 			description = t("Pod hrádzou bliká núdzové svetlo. Doveď Lucernu k majáku a nájdi meračov.",
@@ -121,14 +163,17 @@ func present(screen: String, chosen := "") -> void:
 			heading = t("PRESTÁVKA","PAUSED")
 			description = chapter + "    /    " + cfg.task(p)
 			item("continue", t("Pokračovať","Continue"), "go")
-			item("archive", t("Pásky z bójí","Buoy tapes"), "buoy",str(p.hauled)+"/8")
+			if p is Mail:
+				item("letters",t("Pohľadnice","Postcards"),"radio",str(p.hauled)+"/3")
+			else:
+				item("archive", t("Pásky z bójí","Buoy tapes"), "buoy",str(p.hauled)+"/8")
 			item("guide",t("Ako hrať","How to play"),"book")
 			item("options",t("Nastavenia","Settings"),"menu")
-			item("retry", t("Znova od rozvádzača","Restart section"),"flag",cfg.code(p.index()))
+			item("retry", t("Znova od lávky","Restart landing") if p is Mail else t("Znova od rozvádzača","Restart section"),"flag",cfg.code(p.index()))
 			item("home", t("Späť do menu","Return to menu"),"back")
-			if not cfg.writable:
+			if not (cfg.post.writable if p is Mail else cfg.writable):
 				description += t("    Uloženie zlyhalo.","    Save failed.")
-			elif p.upstream():
+			elif p.upstream() or p is Mail:
 				description += t("    Úsek je uložený.","    Section saved.")
 		"dead":
 			heading = t("VÝPADOK","OFFLINE")
@@ -143,18 +188,26 @@ func present(screen: String, chosen := "") -> void:
 			if p.upstream():
 				heading = cfg.closing(p)
 				description = cfg.epilogue(p)
+			if p is Mail:
+				heading = t("DORUČENÉ","DELIVERED") if (p as Mail).side==Mail.MAIL else t("ČISTÝ TÓN","CLEAR TONE")
+				description = cfg.post_result(p)
 			var accuracy := roundi(p.struck*100.0/maxi(1,p.shots))
 			result = [
 				[t("Skóre","Score"),str(p.total)],
 				[t("Čas","Time"),cfg.duration(p.tick_time)],
-				[t("Bóje","Buoys"),str(p.hauled)+"/8"],
+				[t("Pohľadnice","Postcards"),str(p.hauled)+"/3"] if p is Mail else [t("Bóje","Buoys"),str(p.hauled)+"/8"],
 				[t("Odrazy","Returns"),str(p.returned)],
 				[t("Presnosť","Accuracy"),str(accuracy)+"%"],
 				[t("Bez poškodenia","Pristine"),str(p.perfect)+"/8"]
 			]
 			item("home",t("Späť do menu","Return to menu"),"go")
-			item("archive", t("Pásky z bójí","Buoy tapes"), "buoy",str(p.hauled)+"/8")
-			if p.upstream():
+			if p is Mail:
+				item("letters",t("Pohľadnice","Postcards"),"radio",str(p.hauled)+"/3")
+			else:
+				item("archive", t("Pásky z bójí","Buoy tapes"), "buoy",str(p.hauled)+"/8")
+			if p is Mail:
+				item("mail",t("Posledná pošta","The Last Mailboat"),"flag",cfg.mode())
+			elif p.upstream():
 				item("night",t("Nočná smena","Night Watch"),"flag",cfg.mode())
 			else:
 				item("start", t("Nová hliadka","New patrol"),"flag",cfg.mode())
@@ -186,7 +239,13 @@ func present(screen: String, chosen := "") -> void:
 					["hop",cfg.key("hop") + t(" skok. "," to jump. ") + cfg.key("dash") + t(" úhyb."," to dash.")],
 					["use",t("Pri kolese stlač ","At the wheel press ") + cfg.key("use") + t(". Prejdi cez most.",". Cross the bridge.")],
 					["buoy",t("Bóje opravujú pancier. P pauza, M zvuk.","Buoys repair armour. P pauses. M mutes.")]]
-			item("tips",t("Stroje a taktika","Sentries and tactics"),"book")
+			if p is Mail:
+				description = t("Ku kotve sa pritiahneš navijakom. Získané lístky nájdeš v prestávke.","Cross to an anchor with the winch. Read collected postcards on pause.")
+				help[4] = ["hook",keycap("use")+t("   Hák na kotvu alebo pancier.","   Hook an anchor or armour.")]
+				help[5] = ["radio",t("Pohľadnice opravujú pancier.","Postcards restore armour.")]
+				item("postbook",t("Navijak V-9","V-9 winch"),"hook")
+			else:
+				item("tips",t("Stroje a taktika","Sentries and tactics"),"book")
 			if p.upstream():
 				item("fieldbook",t("Nočná príručka","Night manual"),"book")
 			back()
@@ -236,7 +295,7 @@ func present(screen: String, chosen := "") -> void:
 			option("pace",t("Rýchlosť hry","Game speed"),str(cfg.pace*10)+"%")
 			option("still",t("Obmedziť pohyb","Reduce motion"))
 			option("contrast",t("Výrazný zameriavač","High contrast reticle"))
-			option("large",t("Väčšie ukazovatele","Larger HUD"))
+			option("large",t("Väčšie písmo a HUD","Larger text and HUD"))
 			option("auto_use",t("Automatické spínače","Auto switches"))
 			option("radar",t("Označiť stroje a bóje","Tag sentries and buoys"))
 			option("captions",t("Rádiové správy","Radio messages"))
@@ -290,6 +349,8 @@ func report() -> Dictionary:
 		text += " " + part[0] + " " + part[1] + "."
 	if page == "night" and cfg.night_best[cfg.difficulty] > 0:
 		text += t(" Nočný rekord "," Night record ") + str(cfg.night_best[cfg.difficulty]) + "."
+	if page=="mail" and cfg.post.best[cfg.difficulty] > 0:
+		text += t(" Rekord pošty "," Mail record ") + str(cfg.post.best[cfg.difficulty]) + "."
 	var title := heading
 	var message := ""
 	if page == "play":
@@ -302,4 +363,6 @@ func report() -> Dictionary:
 		"switches":p.valves,"buoys":p.hauled,"shots":p.shots,"returns":p.returned,"down":p.fallen,
 		"muted":cfg.mute,"touch":helm.touch,"saved":not cfg.slot.is_empty(),"focus":helm.focus,
 		"session":not cfg.night_slot.is_empty(),"nightBest":cfg.night_best[cfg.difficulty],"night":p.upstream(),"kit":p.watch.kit,"route":p.watch.route,"relay":p.watch.pointer,
+		"postal":p is Mail,"mailHeld":not cfg.post.slot.is_empty(),
+		"payload":(p as Mail).side if p is Mail else 0,"hoist":(p as Mail).seals if p is Mail else 0,
 		"guard":p.guard,"motion":not cfg.still,"services":p.servicing,"state":p.state}

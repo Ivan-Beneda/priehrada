@@ -1,6 +1,6 @@
 # Ako funguje vodné dielo
 
-Na tieto pravidlá nadväzuje [Nočná smena](NIGHT.md) s rozdelením napájania, sprievodom a šiestimi novými modelmi.
+Na tieto pravidlá nadväzuje [Nočná smena](NIGHT.md) s rozdelením napájania, sprievodom a šiestimi novými modelmi. [Posledná pošta](MAIL.md) vo verzii 1.3.0 má vlastnú lodnú komoru, navijak a súboj so žeriavom. Táto stránka opisuje pôvodnú dennú hliadku.
 
 ![Lávky nad kanálom a terče na hornej plošine](lavky.webp)
 

@@ -1,4 +1,4 @@
-extends "res://settings.gd"
+extends "res://post_wire.gd"
 ## Short operator messages. Prompts name the current input device.
 
 const RADIO := {
@@ -79,17 +79,23 @@ func either(pair: Array) -> String:
 	return pair[int(english)]
 
 func area(p: Patrol) -> String:
+	if p is Courier:
+		return either(ROOMS[p.yard])
 	return either(AREAS[p.sector])
 
 func mode(which: int = -1) -> String:
 	return either([["Pokojná", "Easy"], ["Bežná", "Normal"], ["Búrka", "Storm"]][difficulty if which < 0 else which])
 
 func notice(p: Patrol) -> String:
+	if p is Courier:
+		return postage(p)
 	if p.radio_time > 0 and RADIO.has(p.radio):
 		return either(RADIO[p.radio])
 	return ""
 
 func code(i: int) -> String:
+	if i >= 16:
+		return "P%d" % (i-15)
 	return ("0%d" % (1 + (i >> 1))) + ("A" if i % 2 == 0 else "B")
 
 func duration(seconds: float) -> String:
@@ -119,6 +125,8 @@ func epilogue(p: Patrol) -> String:
 	][p.watch.ending(p.hauled)])
 
 func task(p: Patrol) -> String:
+	if p is Courier:
+		return post_task(p)
 	match p.state:
 		Patrol.DEFEND:
 			if p.watch.active():

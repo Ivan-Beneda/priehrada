@@ -8,7 +8,7 @@ import { serve } from '../server.mjs';
 // engine shutdown callback so IndexedDB is flushed before the next page.
 // Use Dummy like the Windows storage probe. Otherwise the tiny read probe
 // can close a WebAudio context before its asynchronous worklet starts.
-test('Priehrada · two checkpoints, records and a damaged slot across fresh browser loads',
+test('Priehrada · three checkpoints, records and a damaged slot across fresh browser loads',
   {timeout:300000}, async t=>{
     const server = await serve();
     t.after(()=>server.close());
@@ -23,7 +23,7 @@ test('Priehrada · two checkpoints, records and a damaged slot across fresh brow
     const loader = await readFile(new URL('../dist/www/player.js',import.meta.url),'utf8');
     assert.equal(loader.split('args:[],').length,2);
     const errors = [];
-    for (const stage of ['seed','read','damage','fallback']) {
+    for (const stage of ['seed','read','mail-seed','mail-read','mail-finished','read','damage','fallback']) {
       const page = await context.newPage();
       await page.route(base+'player.js', route=>route.fulfill({
         contentType:'text/javascript',

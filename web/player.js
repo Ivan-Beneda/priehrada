@@ -36,26 +36,44 @@
     document.documentElement.lang = en ? 'en' : 'sk';
     document.title = t('Priehrada · Brezová', 'Spillway · Brezová');
     document.querySelector('meta[name=description]').content = t(
-      'Priehrada. Dve kampane pre jedného hráča. Obnov prievoz cez deň a v Nočnej smene nájdi posádku pod hrádzou.',
-      'Spillway. Two single-player campaigns. Restore the ferry by day, then find the missing crew on Night Watch.'
+      'Priehrada. Tri výpravy pre jedného hráča. Obnov prievoz, nájdi stratenú posádku a pomôž Eme vyviezť poštový čln na hornú hladinu.',
+      'Spillway. Three single-player campaigns. Restore the ferry, find the missing crew and help Ema lift the mailboat to the upper lake.'
     );
     show(by('name'), t('Priehrada','Spillway'));
     show(by('site'), t('Vodné dielo  /  Brezová','Brezová  /  Hydro station'));
     show(reader, t('Textové menu · F2', 'Text menu · F2'));
     show(by('close'),t('Späť do hry','Back to game'));
     show(by('terms'), t('Licencie','Licences'));
-    show(hint, t('Výber zmeň šípkami alebo číslami 1 až 8. Enter ho potvrdí. P je pauza, F2 otvorí textové menu. Tab presunie zameranie mimo hry.',
-      'Select with arrows or numbers 1 to 8. Enter confirms. P pauses and F2 opens the text menu. Tab leaves the game.'));
+    show(hint, t('Výber zmeň šípkami alebo číslami 1 až 9. Enter ho potvrdí. P je pauza, F2 otvorí textové menu. Tab presunie zameranie mimo hry.',
+      'Select with arrows or numbers 1 to 9. Enter confirms. P pauses and F2 opens the text menu. Tab leaves the game.'));
     canvas.setAttribute('aria-label', t('Priehrada. Enter spustí hru.', 'Spillway. Press Enter to play.'));
     if (!active && !failed) show(status, t('Pripájam rozvádzače…', 'Connecting switchgear…'));
   }
 
-  function fit() {
-    const bounds = stage.getBoundingClientRect();
+  function fitCanvas(bounds = stage.getBoundingClientRect()) {
     const width = Math.max(1, Math.round(bounds.width));
     const height = Math.max(1, Math.round(bounds.height));
+    let offset = 0;
+    if (!reader.hidden && (mode === 'title' || mode === 'pause')) {
+      // The console in front.gd is centred low in portrait, right in landscape.
+      // Reserve a strip only where a full-size text button would hide its labels.
+      const box = reader.getBoundingClientRect();
+      const bottom = box.bottom - bounds.top;
+      const room = height - width * (mode === 'title' ? 1.43 : 1.50);
+      const crowded = width < height * 1.147
+        ? bottom + 10 > room
+        : box.right - bounds.left + 12 > width * .44;
+      if (crowded) offset = Math.min(Math.ceil(bottom + 8), Math.floor(height / 3));
+    }
+    const inset = offset+'px';
+    if (canvas.style.getPropertyValue('--top-gap') !== inset) canvas.style.setProperty('--top-gap',inset);
     if (canvas.width !== width) canvas.width = width;
-    if (canvas.height !== height) canvas.height = height;
+    if (canvas.height !== height-offset) canvas.height = height-offset;
+  }
+
+  function fit() {
+    const bounds = stage.getBoundingClientRect();
+    fitCanvas(bounds);
     if (embedded && !document.body.classList.contains('fill')) {
       window.parent.postMessage({kind: 'lab-height',value: Math.ceil(bounds.height)}, location.origin);
     }
@@ -75,6 +93,7 @@
     try { window.parent.document.addEventListener('fullscreenchange',fullscreen); } catch {}
   }
   new ResizeObserver(fit).observe(stage);
+  new ResizeObserver(() => fitCanvas()).observe(reader);
   addEventListener('resize',fullscreen);
   addEventListener('pageshow',fullscreen);
   fullscreen();
@@ -195,10 +214,11 @@
     const changed = mode !== state.screen;
     mode = state.screen;
     for (const id of ['screen','lang','armour','part','bots','switches','buoys','shots','returns',
-      'down','muted','touch','saved','focus','guard','motion','services','state','session','nightBest','night','kit','route','relay']) {
+      'down','muted','touch','saved','focus','guard','motion','services','state','session','nightBest','night','kit','route','relay','postal','mailHeld','payload','hoist']) {
       const value = String(state[id]);
       if (document.body.dataset[id] !== value) document.body.dataset[id] = value;
     }
+    if (changed) fitCanvas();
     show(heading, state.title);
     show(description,state.text);
     show(cue,state.cue);

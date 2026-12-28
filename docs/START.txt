@@ -1,5 +1,5 @@
 PRIEHRADA  /  SPILLWAY
-Brezová    •    Windows x64    •    1.2.0
+Brezová    •    Windows x64    •    1.3.0
 
 SLOVENSKY
 
@@ -19,6 +19,21 @@ V tuneli 06B podrž E pri jednom z dvoch pultov. Ľavý stlmí vlny.
 Pravý spustí sirénu. Nájdi všetkých osem pások a zmeň koniec.
 Pásky si prečítaš v pauze.
 
+Posledná pošta je samostatný výstup s poštárkou Emou. Prestreľ zámok.
+Zamier na žltú kotvu a raz stlač E alebo X na ovládači. Na dotykovej
+obrazovke slúži tlačidlo háka. Hák strhne aj pancier. Strieľaj do
+odkrytého stroja. Na vozíku a vo vani strieľaj do označených západiek.
+V P4 máš jedno lano. Pri ľavom spínači vyberieš listy a kryt, pri pravom
+hmlový zvon, ktorý ruší strely. Rovnaký spínač potvrď druhým stlačením.
+Zmeniť názor môžeš až do odchodu. Nájdi tri pohľadnice a prečítaj si ich
+v pauze. Hra ukladá postup na začiatku každého pracoviska.
+Päť svetiel pod teplomerom ukazuje návrat lana. Keď svietia všetky
+tyrkysovo, hák je pripravený. Pri žeriave počkaj, kým čeľusť zaberie.
+Hák z nej strhne pancier. Potom strieľaj do kĺbu. Na vysokej
+lávke stlač hák, keď sa rozsvieti podlaha. Mieriť vtedy netreba.
+Traf odhalený bubon a zopakuj to na druhej strane. Oko otvor odrazom
+alebo streľbou do oboch bubnov. Traf stred a vytiahni jadro hákom.
+
   WASD                 pohyb
   Myš alebo šípky      mierenie
   Ľavé tlačidlo / F    streľba
@@ -26,29 +41,30 @@ Pásky si prečítaš v pauze.
   Stredné / Z          priblíženie
   Medzerník            skok
   Shift                úhyb
-  E                    zapojenie rozvádzača zblízka
+  E                    zapojenie rozvádzača alebo výstrel háka
   P alebo Esc          pauza a uvoľnenie myši
   F1                   návod
   M                    stlmenie zvuku
 
-Položku vyber šípkami, číslom 1 až 8 alebo myšou. Home a End presunú
+Položku vyber šípkami, číslom 1 až 9 alebo myšou. Home a End presunú
 výber na prvú a poslednú položku. Potvrď ho klávesom Enter alebo
 kliknutím. Jazyk zmeníš v hlavnom menu.
 Veľký ciferník vľavo meria pancier, menší štít. Dvojitá šípka znamená
 úhyb. Teplotu čítaj na zadnej strane pušky. Čas a skóre nájdeš v pauze.
 V nastaveniach môžeš upraviť klávesy, citlivosť, rýchlosť hry, pomoc
-pri mierení, zorné pole, veľkosť ukazovateľov aj pohyb pušky.
+pri mierení, zorné pole, veľkosť písma a ukazovateľov aj pohyb pušky.
 
 Prvé stroje čakajú na tvoj pohyb alebo výstrel. Oranžové strely vieš
 vrátiť štítom. Odraz schladí pušku. Vlnu po zemi musíš preskočiť
 alebo sa jej vyhnúť úhybom. Žlté bóje obnovujú pancier a nesú záznamy.
 Ak sa na rozvádzači objaví koleso, príď k nemu a stlač E.
 
-Denná hliadka a Nočná smena majú každá vlastný kontrolný bod
+Každá z troch výprav má vlastný kontrolný bod
 a rekord pre každú obťažnosť. Pokračuješ od začiatku rozhranej časti.
 V noci si hra zapamätá aj výstroj a po odchode z tunela zvolený okruh.
 Opakovanie vráti skóre a bóje na začiatok danej časti. Hra nepoužíva
-účet. Súbor je v priečinku %APPDATA%\Godot\app_userdata\Priehrada.
+účet. Výstup má vlastný súbor brezova-posta-1.json v priečinku
+%APPDATA%\Godot\app_userdata\Priehrada.
 
 ENGLISH
 
@@ -63,9 +79,25 @@ fictional setting.
 Choose Night Watch from the main menu for four more areas. Every fourth
 hit with the Arc kit jumps to a second target. Relief cools the rifle
 and clears nearby shots when you dash. Shoot the numbered relays in
-the order shown by the lit contact and arrow. Keep the Lantern inside its link radius. At 06B,
-hold E at either panel. Left calms the water. Right sounds the siren.
+the order shown by the lit contact and arrow. Stay within the Lantern’s
+circle. At 06B, hold E at either panel. Left calms the water. Right
+sounds the siren.
 Find all eight tapes to change the ending. Read them in the pause menu.
+
+The Last Mailboat is a separate ascent with Ema. Shoot the door lock.
+Aim at a yellow anchor and tap E, X on a controller or the hook on touch.
+Strip armour with the hook, then fire at the exposed machine. Release
+the numbered latches on the rail car and boat lift by shooting them.
+At P4, hook the left switch for mail and cover or the right one for a
+bell that clears incoming shots. Press again to confirm. You can change
+your mind until you leave the landing. Find three postcards and read
+them on pause. Progress saves at the start of each new landing.
+Watch the five lights below the heat dial as the winch reels in.
+All five turn turquoise when the hook is ready.
+Wait for a jaw to charge. Hook the guard off it, then fire. On a high
+balcony, press the hook when the floor lights up. No aim needed there.
+Hit the exposed drum and repeat on the other side. Reflect a shot into
+the eye or shoot both drums. Fire into the centre and hook out the core.
 
   WASD                 move
   Mouse / arrow keys   aim
@@ -74,17 +106,17 @@ Find all eight tapes to change the ending. Read them in the pause menu.
   Middle / Z           focus
   Space                jump
   Shift                dash
-  E                    use nearby switchgear
+  E                    use switchgear or fire the hook
   P / Esc              pause and release the pointer
   F1                   how to play
   M                    mute
 
-Select a row with arrows or numbers 1 to 8. Home and End reach the first
+Select a row with arrows or numbers 1 to 9. Home and End reach the first
 and last entries. Press Enter or click to confirm. Jazyk changes language.
 Read armour on the large dial, shield on the smaller one. The double arrow
 indicates dash. Read heat on the rifle. Pause to check time and score.
 Settings include key bindings, sensitivity, game speed,
-aim assist, field of view, HUD size, reduced motion and more.
+aim assist, field of view, text and HUD size, and reduced motion.
 
 Sentries wait for you to move or fire. Face incoming orange shots and
 hold the field to return them and cool your rifle. Jump or dash through
@@ -95,6 +127,7 @@ Each campaign saves one checkpoint and a record for each difficulty.
 You resume at the start of the current section.
 Night Watch remembers your kit and the circuit you left the gallery with.
 Retry restores score and buoys to the beginning of that section.
-No account is needed. The save is in %APPDATA%\Godot\app_userdata\Priehrada.
+No account is needed. The ascent has its own file brezova-posta-1.json
+in %APPDATA%\Godot\app_userdata\Priehrada.
 
 Third-party licences are included in THIRD-PARTY.txt.

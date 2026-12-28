@@ -24,6 +24,7 @@ var centre := Vector2.ZERO
 var drag := Vector2.ZERO
 var mouse := Vector2.ZERO
 var focus := false
+var line := false
 var gait := Vector2.ZERO
 var view := Vector2.ZERO
 var keys := 0
@@ -62,6 +63,10 @@ func layout(size: Vector2) -> void:
 		"dash": [a - Vector2(2.12, 2.19) * r, r * 0.87],
 		"stick": [Vector2(2.43 * r, h - 2.39 * r), r * 1.77]
 	}
+	if line:
+		# Stack above jump in landscape to keep the weapon dial visible.
+		var hook := Vector2(1.02,4.76) if size.x>=0.812*size.y else Vector2(4.66,1.08)
+		buttons["use"] = [a-hook*r,1.18*r]
 	if not contacts.values().has("stick"):
 		centre = buttons.stick[0]
 
@@ -202,6 +207,10 @@ func magnet(p: Patrol, dt: float) -> void:
 	if p.assist == 0:
 		return
 	var targets: Array[Vector3] = []
+	if p is Wire.Courier:
+		for mark in (p as Wire.Courier).marks:
+			if mark.shoots():
+				targets.append(mark.at)
 	if p.dynamo > 0.0:
 		targets.append(p.source())
 	if p.state == Patrol.RELAY and p.watch.tuning:

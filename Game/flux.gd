@@ -333,7 +333,7 @@ func shore(p: Patrol, t: float, ferry: Rig, side: int, detail: bool) -> void:
 			var point := Vector3(side * (19.01 - life * 1.41), -4.19 + sin(PI * life) * 0.96 + 0.27 * cos(j), -2.05 - i * 10.1 + (j - 8.0) * 0.506)
 			glow(point, 0.37 * (1.0 - 0.87 * life), WASH if j % 3 else WHITE, Vector3(1.3, 0.73, 1.1))
 
-func frame(p: Patrol, dt: float, t: float, rig: Rig, ferry: Rig, eye: Camera3D, side: int, detail: bool) -> void:
+func start_frame(p: Patrol, dt: float) -> void:
 	n = 0
 	k = 0
 	if last != p.index():
@@ -341,8 +341,14 @@ func frame(p: Patrol, dt: float, t: float, rig: Rig, ferry: Rig, eye: Camera3D, 
 		track = 0
 		last = p.index()
 	animate(dt)
+
+func frame(p: Patrol, dt: float, t: float, rig: Rig, ferry: Rig, eye: Camera3D, side: int, detail: bool) -> void:
+	start_frame(p,dt)
 	pulses(p, rig, eye)
 	shore(p, t, ferry, side, detail)
+	close_frame(dt)
+
+func close_frame(dt: float) -> void:
 	bars.visible_instance_count = n
 	balls.visible_instance_count = k
 	track = maxf(0, track - dt)

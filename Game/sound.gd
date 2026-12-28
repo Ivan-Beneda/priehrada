@@ -10,7 +10,9 @@ const DB := {
 	"wheel": -18.0, "shield": -16.0, "strike": -15.0, "clang": -15.0,
 	"break": -11.0, "parry": -11.0, "tap": -22.0, "join": -14.0,
 	"buoy": -12.0, "horn": -11.0, "clear": -14.0, "finish": -9.0,
-	"fail": -13.0, "crest": -10.0, "warning": -16.0, "empty": -14.0
+	"fail": -13.0, "crest": -10.0, "warning": -16.0, "empty": -14.0,
+	"rivet": -10.0, "hook": -12.0, "haul": -17.5, "ratchet": -16.5,
+	"bell": -14.0, "wash": -12.5, "whistle": -16.0, "paper": -14.5
 }
 var cfg: Wire
 var score := AudioStreamPlayer.new()
@@ -90,7 +92,7 @@ func emit(cue: String, pan := 0.0, gain := 0.0, rate := 1.0) -> void:
 	voice.stop()
 	voice.stream = sounds[cue]
 	voice.volume_db = float(DB[cue]) + gain + 3.5 + linear_to_db(cfg.effects * 0.1)
-	voice.pitch_scale = rng.randf_range(0.93, 1.07) if cue in ["step","land","metal","pulse","crash","strike","blast","clang"] else 1.0
+	voice.pitch_scale = rng.randf_range(0.93, 1.07) if cue in ["step","land","metal","pulse","crash","strike","blast","clang","rivet"] else 1.0
 	voice.pitch_scale *= rate
 	var size := get_viewport().get_visible_rect().size
 	voice.position = size * 0.5 + Vector2.RIGHT * (pan * 0.33 * size.x)
@@ -105,7 +107,7 @@ func ingest(p: Patrol) -> void:
 	if hall!=p.sector:
 		reflections.clear()
 		hall = p.sector
-	var enclosed := hall in [1,5]
+	var enclosed := hall in [1,5] or (p is Wire.Courier and p.yard==0)
 	var distance := clampf((absf(p.boots.x)-8.0)*0.81,0,4)
 	var ambient := -10.3 + linear_to_db(maxf(0.0001,cfg.ambient*0.1))
 	water.volume_db = move_toward(water.volume_db,ambient+distance-(5.0 if enclosed else 0.0),0.14)
@@ -128,6 +130,6 @@ func ingest(p: Patrol) -> void:
 			var pan := p.eye().direction_to(at).dot(p.right())
 			var gain := clampf((p.eye().distance_to(at) - 6.0) * -0.317, -7, 0)
 			emit(cue, pan, gain)
-		if enclosed and playing and not cfg.mute and cfg.effects>0 and cue in ["pulse","crash","strike","blast","wheel","metal"]:
+		if enclosed and playing and not cfg.mute and cfg.effects>0 and cue in ["pulse","crash","strike","blast","wheel","metal","rivet","hook"]:
 			var spread := p.eye().direction_to(at).dot(p.right()) if at!=Vector3.INF else 0.28
 			reflections.append({"cue":cue,"pan":-spread*0.91,"gain":-13.6 if hall==5 else -17.3,"wait":7 if hall==5 else 5})

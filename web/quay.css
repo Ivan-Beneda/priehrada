@@ -36,7 +36,14 @@ canvas, #cover {
   width: 100%;
   height: 100%;
 }
-canvas { touch-action: none; outline: 0; user-select: none; -webkit-touch-callout: none }
+canvas {
+  top: var(--top-gap, 0px);
+  height: calc(100% - var(--top-gap, 0px));
+  touch-action: none;
+  outline: 0;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
 canvas:focus-visible { outline: 2px solid #ffcf68; outline-offset: -2px }
 #cover {
   display: flex;
@@ -188,7 +195,8 @@ button:hover { background: #344638 }
   min-height: 44px;
 }
 #reader::before { margin-right: .71rem; width: .61em; height: .61em; }
-.spoken, body:not([data-screen="title"]) #reader:not(:focus-visible), #reader[aria-expanded="true"] {
+#reader[aria-expanded="true"] { visibility: hidden }
+.spoken, body:not([data-screen="title"],[data-screen="pause"]) #reader:not(:focus-visible) {
   position: absolute;
   inset: 0 auto auto 0;
   overflow: hidden;

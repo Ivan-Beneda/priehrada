@@ -1,16 +1,28 @@
 # Priehrada · Spillway
 
-Búrka odstavila čerpadlá v Brezovej. Na druhom brehu čaká prievoz. Keď sa zotmie, pod hrádzou začnú blikať dve svetlá.
+Pod hladinou Brezovej sa po rokoch ozval hmlový zvon. Poštárka Ema volá na dispečing. Pred sebou má dva člny, výťah však zvládne vytiahnuť iba jeden. V jednom je zvon, v druhom dávno nedoručené listy. Jeden z nich patrí dispečerke Nine.
 
-Vyber si **Novú hliadku** alebo **Nočnú smenu**. Každá zavedie hráča do štyroch oblastí s ôsmimi pracoviskami. Smenu môžeš spustiť aj bez dohrania prvej trasy.
+V **Poslednej pošte** si vyber, čo vytiahneš z komory lodného výťahu. V **Novej hliadke** obnovíš po búrke čerpadlá a v **Nočnej smene** odprevadíš svetelnú bóju k majáku. Každú výpravu môžeš začať samostatne.
 
 [Hrať v prehliadači](https://ivan-beneda.vezen.chatgpt.site/?p=priehrada) · [Stiahnuť verziu pre Windows x64](https://github.com/Ivan-Beneda/priehrada/releases/latest)
 
-![Lucerna vedie hliadku k majáku pri rannom svetle](docs/majak.webp)
+![Hliadka páli do odhaleného bubna nad plavebnou komorou](docs/mail-cover.webp)
 
 **3D strieľačka pre jedného hráča** · Godot 4.7.2 · Windows x64 a web · po slovensky aj po anglicky
 
 [Quick start in English / Návod pre Windows](docs/START.txt) · [Zostavenie a web](docs/BUILD.md) · [Prístroje a materiály 1.2](docs/CABINET.md) · [Technické poznámky](docs/DESIGN.md) · [Overenie](docs/TESTING.md) · [Záznam hry](docs/MEDIA.md)
+
+## Posledná pošta · The Last Mailboat
+
+V hlavnom menu vyber **Poslednú poštu**. Prestreľ zámok na modrých vrátach. Keď sa zdvihnú, nájdi naľavo [kotvu s čiernym stredom](docs/mail-winch.webp). Zamier na ňu a raz stlač **E**. Pri ďalšom stroji použi hák na strhnutie panciera. Päť svetiel pod teplomerom ukazuje, ako sa vracia lano.
+
+![Prepínače pre listy a zvon na nástupišti výťahu](docs/mail-cargo.webp)
+
+Pri výťahu ti ostalo jediné lano. Ľavým spínačom vyberieš poštové debny, za ktorými sa dá kryť. Pravým vytiahneš zvon. Jeho úder v pravidelných intervaloch zruší strely. Voľbu potvrď druhým stlačením toho istého spínača. Zmeniť ju môžeš až do odchodu.
+
+Na troch [pohľadniciach](docs/mail-line.webp) spoznáš príbeh zatopenej obce. Nájdené správy sa dajú čítať v pauze.
+
+[Trasa od skladu po horný breh](docs/MAIL.md) · [Dotykové ovládanie](docs/mail-touch.webp) · [English guide](docs/START.txt)
 
 ## Ako čítať prístroje
 
@@ -54,21 +66,21 @@ Keď sa nad rozvádzačom rozsvieti koleso, pristúp k nemu, stlač **E** a zost
 | Streľba a odraz | Ľavé a pravé tlačidlo alebo F a Q | RT a LT |
 | Priblíženie | Stredné tlačidlo alebo Z | Y |
 | Skok a úhyb | Medzerník a Shift | A a B |
-| Rozvádzač | E | X |
+| Hák alebo rozvádzač | E | X |
 | Pauza | P alebo Esc | Start |
-| Menu | Šípky, čísla 1 až 8, Home, End, Enter, Esc | Smerové tlačidlá, A, B |
+| Menu | Šípky, čísla 1 až 9, Home, End, Enter, Esc | Smerové tlačidlá, A, B |
 
-Na dotykovej obrazovke ľavým palcom kráčaš a pravým mieriš. Ťahať môžeš aj priamo po tlačidle streľby alebo poľa. Po vyradení hliadky stačí prísť k rozvádzaču. Koleso sa otočí automaticky. V prehliadači bez uzamknutia kurzora možno mieriť aj potiahnutím myšou so stlačeným tlačidlom.
+Na dotykovej obrazovke ľavým palcom kráčaš a pravým mieriš. Ťahať môžeš aj priamo po tlačidle streľby alebo poľa. V Poslednej pošte aktivuješ navijak žltým hákom. Pri dennej hliadke stačí po vyradení strojov prísť k rozvádzaču. Koleso sa otočí automaticky. V prehliadači bez uzamknutia kurzora možno mieriť aj potiahnutím myšou so stlačeným tlačidlom.
 
-**F1** otvorí návod. **M** stlmí zvuk. Na webe máš cez **F2** aj textové menu. **Tab** umožní opustiť hernú plochu. V nastaveniach sa dá zmeniť desať klávesov, citlivosť a smer pohľadu, zorné pole, veľkosť ukazovateľov aj tempo hry. Streľbu a odraz môžeš prepnúť na jedno stlačenie.
+**F1** otvorí návod. **M** stlmí zvuk. Na webe otvoríš textové menu klávesom **F2** alebo tlačidlom **Textové menu** v ľavom hornom rohu hlavnej ponuky a pauzy. **Tab** umožní opustiť hernú plochu. V nastaveniach sa dá zmeniť desať klávesov, citlivosť a smer pohľadu, zorné pole, veľkosť ukazovateľov aj tempo hry. Streľbu a odraz môžeš prepnúť na jedno stlačenie.
 
 ## Spustenie
 
-- **Windows** — rozbaľ celý `Priehrada-Windows-1.2.0.zip` a spusti `Priehrada.exe`. Súbor `Priehrada.pck` nechaj vedľa neho. Zostava nemá digitálny podpis.
+- **Windows** — rozbaľ celý `Priehrada-Windows-1.3.0.zip` a spusti `Priehrada.exe`. Súbor `Priehrada.pck` nechaj vedľa neho. Zostava nemá digitálny podpis.
 - **Lokálny web** — po [zostavení](docs/BUILD.md) spusti `node server.mjs` a otvor [slovenskú](http://127.0.0.1:4237/play/priehrada/?lang=sk) alebo [anglickú verziu](http://127.0.0.1:4237/play/priehrada/?lang=en).
 - **Zdrojový projekt** — otvor `Game/project.godot` v štandardnom Godote 4.7.2 a stlač F5. Modely, písma a zvuky sú priamo v projekte. Blender ani FFmpeg na hranie netreba.
 
-**Denná hliadka** a **Nočná smena** majú každá vlastný kontrolný bod a rekord pre každú obťažnosť. Hra si na zariadení zapamätá nastavenia aj začiatok posledného pracoviska. Pri nočnej trase obnoví tiež výstroj, získané pásky a po odchode z tunela zvolený okruh. Na webe vyžaduje pokračovanie rovnaký prehliadač a povolené ukladanie údajov stránky.
+Každá výprava má vlastný kontrolný bod a rekord pre každú obťažnosť. Hra si na zariadení zapamätá nastavenia aj začiatok posledného pracoviska. Pri nočnej trase obnoví tiež výstroj, získané pásky a po odchode z tunela zvolený okruh. V Poslednej pošte sa vrátia pohľadnice z predchádzajúcich pracovísk a po odchode z výpravne aj zvolený náklad. Na webe vyžaduje pokračovanie rovnaký prehliadač a povolené ukladanie údajov stránky.
 
 Pri začatí rovnakej kampane odznova si hra vypýta potvrdenie. Po dokončení sa príslušná pozícia uvoľní. Hra funguje bez účtu, neprenáša postup medzi zariadeniami a nezverejňuje výsledky.
 

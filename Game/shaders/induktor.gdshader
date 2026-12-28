@@ -8,6 +8,8 @@ uniform float return_power = 0.0;
 uniform float spark = 0.0;
 uniform float snug = 1.0;
 uniform int kit = -1;
+uniform bool spool = false;
+uniform float line_status = 0.0;
 varying vec3 normal_view;
 
 void vertex() {
@@ -70,6 +72,31 @@ void fragment() {
 		finish = vec3(0.625,0.934,0.826);
 		if (local.x>0.0 && local.y<0.014) {
 			finish = local.y < -0.015 ? vec3(1.0,0.273,0.087) : vec3(1.0,0.739,0.198);
+		}
+	}
+	// The V-9 uses oiled brass, petrol enamel and worn leather. Its line
+	// indicator is optically separate from the mechanical temperature dial.
+	if (spool) {
+		float gold = smoothstep(0.13,0.36,paint.r-paint.b)*smoothstep(0.31,0.64,paint.g);
+		float enamel = smoothstep(0.10,0.24,paint.g-paint.r);
+		vec3 rim = reflect(-VIEW,n);
+		vec3 cut = vec3(1.0,0.74,0.41)*pow(max(0.0,dot(n,normalize(vec3(-0.15,0.91,0.43)))),24.0);
+		float slit = pow(max(0.0,dot(rim,normalize(vec3(0.62,0.18,-0.73)))),17.0);
+		vec3 sky = vec3(0.66,0.86,0.98)*slit;
+		finish += (gold*0.57+enamel*0.31)*(cut+sky);
+		finish += vec3(0.06,0.049,0.035)*smoothstep(0.37,0.92,n.y);
+		// A separate return window under the main dial counts up to five.
+		if (local.z > -0.285 && local.y < -0.106 && local.y > -0.128 && abs(local.x)<0.059 && filament>0.5) {
+			float shutter = clamp(floor(2.5+local.x/0.023),0.0,4.0);
+			float ready = 1.0-step(0.006 + 0.145*(4.0-shutter),line_status);
+			vec3 flag = line_status>0.0 ? vec3(1.0,0.541,0.089) : vec3(0.323,0.911,0.853);
+			finish = mix(vec3(0.192,0.166,0.113),flag,ready);
+		}
+		if (local.z > -0.472 && local.z < -0.382 && local.y>0.076 && filament>0.5) {
+			finish = line_status>0.03 ? vec3(1.0,0.51,0.08):vec3(0.34,1.0,0.882);
+		}
+		if (local.z < -0.289 && local.z > -0.296 && local.y < 0.067 && abs(local.x)<0.075) {
+			finish = mix(paint*1.04,vec3(0.67,1.0,0.86),filament);
 		}
 	}
 	ALBEDO = finish;

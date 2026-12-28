@@ -1,14 +1,15 @@
 {
   "name": "priehrada",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
-  "description": "Two first-person campaigns on a hydro station, with a pulse inductor, a field escort and four night endings",
+  "description": "Three first-person campaigns at a hydro station with a pulse inductor, night escort and a ship lift",
   "type": "module",
   "engines": { "node": ">=24" },
   "scripts": {
     "start": "node server.mjs",
     "test": "node --test tests/distribution.test.mjs",
-    "test:browser": "node --test tests/browser.mjs"
+    "test:browser": "node --test --test-concurrency=1 tests/browser.mjs tests/storage.mjs tests/patrol.mjs tests/cabinet.mjs",
+    "test:media": "node --test --test-concurrency=1 tests/night_media.mjs tests/post_media.mjs"
   },
   "devDependencies": { "playwright": "1.66.0" }
 }

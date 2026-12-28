@@ -1,7 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { serve } from '../server.mjs';
+
+async function mailShot(page, name) {
+  const folder=process.env.PRIEHRADA_MAIL_STILLS;
+  if (!folder) return;
+  await mkdir(folder,{recursive:true});
+  await page.waitForTimeout(300);
+  const bytes=await page.locator('#canvas').screenshot();
+  const here=join(folder,name+'.png');
+  await writeFile(here,bytes,{flag:'wx'});
+  assert.deepEqual(await readFile(here),bytes);
+}
 
 async function boot(t, options = {}) {
   const server = await serve();
@@ -217,3 +230,185 @@ test('Touch starts, aims while moving, fires, pauses, and survives rotation', {t
   await page.touchscreen.tap(780,39);
   await ready('screen','pause');
 });
+
+test('Mailboat · English winch instructions, lock, postcards and protected reload', {timeout:140000}, async t=>{
+  const {page,frame,ready,state} = await boot(t,{en:true,reduce:true});
+  const choose = id=>frame.locator('button[data-action="'+id+'"][data-direction="1"]').click();
+  await page.keyboard.press('3');
+  await page.keyboard.press('Enter');
+  await ready('screen','mail');
+  await page.keyboard.press('F2');
+  await choose('postbook');
+  await ready('screen','postbook');
+  assert.match(await frame.locator('#summary').innerText(),/yellow anchor/);
+  await choose('back');
+  await choose('mail_start');
+  await ready('screen','play');
+  await ready('part',16);
+  await ready('postal',true);
+  await mailShot(page,'hall-en');
+  await ready('mailHeld',true);
+  await ready('session',false);
+  await ready('saved',false);
+  await page.keyboard.down('f');
+  await ready('hoist',1);
+  await page.keyboard.up('f');
+  assert(Number((await state()).shots)>=3);
+  await page.keyboard.press('F2');
+  await ready('screen','pause');
+  await choose('letters');
+  await ready('screen','letters');
+  assert.match(await frame.locator('#summary').innerText(),/Jozef/);
+  await choose('letter');
+  assert.match(await frame.locator('#summary').innerText(),/Žofia/);
+  await choose('back');
+  await choose('home');
+  await ready('screen','title');
+  await choose('mail');
+  await choose('mail_start');
+  await ready('screen','mail_confirm');
+  await choose('back');
+  await choose('mail_resume');
+  await ready('screen','play');
+  await ready('part',16);
+  await ready('shots',0);
+  await page.keyboard.press('p');
+  await ready('screen','pause');
+  await page.waitForTimeout(1800);
+  await page.reload();
+  await ready('ready',true);
+  await ready('mailHeld',true);
+  await ready('session',false);
+  await ready('saved',false);
+  await page.keyboard.press('3');
+  await page.keyboard.press('Enter');
+  await ready('screen','mail');
+  await page.keyboard.press('Enter');
+  await ready('screen','play');
+  await ready('part',16);
+});
+
+test('Mailboat · Slovak touch fire, aim, grapple, rotate and continue on the high ledge', {timeout:140000}, async t=>{
+  const {page,frame,ready,state} = await boot(t,{touch:true,reduce:true});
+  await ready('touch',true);
+  await page.touchscreen.tap(118,512);
+  await ready('screen','mail');
+  await page.touchscreen.tap(110,391);
+  await ready('screen','play');
+  await ready('part',16);
+  await mailShot(page,'portrait-sk');
+  const cdp=await page.context().newCDPSession(page);
+  const point = (id,x,y)=>({id,x,y,radiusX:2,radiusY:2,force:.61});
+  const send = (type,touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+  await send('touchStart',[point(1,344,765)]);
+  await ready('hoist',1);
+  await send('touchEnd',[]);
+  await send('touchStart',[point(2,260,385)]);
+  await send('touchMove',[point(2,190,330)]);
+  await send('touchEnd',[]);
+  await frame.waitForFunction(()=>document.querySelector('#cue').textContent.includes('Pritiahnuť'));
+  await mailShot(page,'anchor-sk');
+  await page.touchscreen.tap(215,735);
+  await ready('part',17);
+  await page.touchscreen.tap(350,39);
+  await ready('screen','pause');
+  await page.setViewportSize({width:820,height:390});
+  await frame.waitForFunction(()=>document.querySelector('canvas').width===820);
+  assert.equal(await frame.locator('body').evaluate(body=>body.scrollWidth<=innerWidth),true);
+  assert.equal((await state()).mailHeld,'true');
+  await page.waitForTimeout(1800);
+  await page.reload();
+  await ready('ready',true);
+  await ready('mailHeld',true);
+  await ready('session',false);
+  await ready('saved',false);
+  await page.locator('#reader').tap();
+  const tap = id=>frame.locator('button[data-action="'+id+'"][data-direction="1"]').tap();
+  await tap('mail');
+  await tap('mail_resume');
+  await ready('screen','play');
+  await ready('part',17);
+  await ready('payload',0);
+  assert(Number((await state()).shots)>=3);
+  await page.setViewportSize({width:960,height:540});
+  await frame.waitForFunction(()=>document.querySelector('canvas').width===960);
+  await mailShot(page,'touch-sk');
+  await page.touchscreen.tap(901,58);
+  await ready('screen','pause');
+});
+
+// The game draws its menu into WebGL. Check the real CSS button against the
+// text area calculated by Game/engrave.gd and Game/front.gd at render size.
+async function textSwitch(page, screen, width, height, lang) {
+  await page.setViewportSize({width,height});
+  await page.waitForFunction(([w,h])=>{
+    const game = document.querySelector('#canvas');
+    const box = game.getBoundingClientRect();
+    return game.width===w && Math.round(box.height)===game.height && Math.round(box.bottom)===h;
+  }, [width,height]);
+  await page.waitForTimeout(210);
+  const expected = await page.evaluate(()=>{
+    const button = document.querySelector('#reader');
+    const b = button.getBoundingClientRect();
+    const c = document.querySelector('#canvas').getBoundingClientRect();
+    const front = document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);
+    return {valid:button===front && b.left>=0 && b.right<=innerWidth && b.height>=44 &&
+      button.scrollWidth<=button.clientWidth && b.width>=100,
+      bottom:b.bottom,right:b.right,title:button.innerText,top:c.top,w:c.width,h:c.height};
+  });
+  const {w,h,top,bottom,right} = expected;
+  assert(expected.valid, JSON.stringify(expected));
+  assert.equal(expected.title,lang==='sk'?'Textové menu · F2':'Text menu · F2');
+  const portrait = w/h < 1.147;
+  const u = portrait ? Math.min(w/421,h/644) : Math.min(w/756,h/(h<540?526:708));
+  const contentX = portrait ? (w-Math.min(w-63*u,456*u))/2 :
+    w-Math.min(447*u,w*.453)-Math.max(57*u,Math.min(w*.058,96*u));
+  const contentY = top + (portrait ? h-Math.min(h-72*u,(screen==='title'?566:594)*u)-36*u : 0);
+  assert(right+4<contentX || bottom+4<contentY, JSON.stringify(expected));
+  if (width===390 && height===810 || width>=568 && width/height>1.3) assert.equal(top,0);
+  if (process.env.PRIEHRADA_MAIL_STILLS) {
+    const folder=process.env.PRIEHRADA_MAIL_STILLS;
+    await mkdir(folder,{recursive:true});
+    const file=join(folder,'reader-'+screen+'-'+lang+'-'+width+'x'+height+'.png');
+    const data=await page.screenshot();
+    await writeFile(file,data,{flag:'wx'});
+    assert.deepEqual(await readFile(file),data);
+  }
+}
+
+for (const lang of ['sk','en']) {
+  test('Text menu · touch pause, postcards and resume without F2 · '+lang,{timeout:160000},async t=>{
+    const {page,frame,ready} = await boot(t,{touch:true,reduce:true,en:lang==='en'});
+    await ready('screen','title');
+    const sizes = [[320,320],[320,568],[375,667],[390,560],[540,758],[568,320],[780,360],[960,540],[1280,720],[390,810]];
+    for (const [w,h] of sizes) await textSwitch(page,'title',w,h,lang);
+    const tap = id=>frame.locator('button[data-action="'+id+'"][data-direction="1"]').tap();
+    const reader=frame.locator('#reader');
+    await reader.tap();
+    await tap('mail');
+    await tap('mail_start');
+    await ready('screen','play');
+    assert(await reader.evaluate(el=>getComputedStyle(el).pointerEvents==='none'));
+    await page.touchscreen.tap(350,39);
+    await ready('screen','pause');
+    for (const [w,h] of sizes) {
+      await textSwitch(page,'pause',w,h,lang);
+      await reader.tap();
+      await frame.locator('#panel').waitFor({state:'visible'});
+      assert(await frame.locator('#panel').evaluate(el=>el.scrollWidth<=el.clientWidth));
+      await tap('letters');
+      await ready('screen','letters');
+      assert.match(await frame.locator('#summary').innerText(),/Jozef/);
+      await tap('letter');
+      assert.match(await frame.locator('#summary').innerText(),/Žofia/);
+      await tap('back');
+      await ready('screen','pause');
+      await frame.locator('#close').tap();
+      await frame.locator('#panel').waitFor({state:'hidden'});
+    }
+    await reader.tap();
+    await tap('continue');
+    await ready('screen','play');
+    assert(await frame.locator('#canvas').evaluate(el=>el.height===810 && el.getBoundingClientRect().top===0));
+  });
+}

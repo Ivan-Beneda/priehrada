@@ -16,7 +16,18 @@ const BLUEPRINTS := {
 	"stavidlo": preload("res://models/stavidlo.glb"),
 	"lucerna": preload("res://models/lucerna.glb"),
 	"merac": preload("res://models/merac.glb"),
-	"cln": preload("res://models/cln.glb")
+	"cln": preload("res://models/cln.glb"),
+	"navijak": preload("res://models/navijak.glb"),
+	"svorka": preload("res://models/svorka.glb"),
+	"zeriav": preload("res://models/zeriav.glb"),
+	"klieste": preload("res://models/klieste.glb"),
+	"raznik": preload("res://models/raznik.glb"),
+	"kotva": preload("res://models/kotva.glb"),
+	"zapadka": preload("res://models/zapadka.glb"),
+	"list": preload("res://models/list.glb"),
+	"zvon": preload("res://models/zvon.glb"),
+	"postovka": preload("res://models/postovka.glb"),
+	"ema": preload("res://models/ema.glb")
 }
 
 var root: Node3D
@@ -28,7 +39,7 @@ var type: String
 
 func _init(parent: Node3D, blueprint: String) -> void:
 	type = blueprint
-	var held := blueprint == "induktor"
+	var held := blueprint in ["induktor", "navijak"]
 	shell.shader = preload("res://shaders/induktor.gdshader") if held else preload("res://shaders/gear.gdshader")
 	lens.shader = preload("res://shaders/gear.gdshader")
 	lens.set_shader_parameter("lamp", true)
@@ -47,7 +58,7 @@ func _init(parent: Node3D, blueprint: String) -> void:
 		if held:
 			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			part.extra_cull_margin = 1.9
-	if held:
+	if blueprint == "induktor":
 		calibration()
 
 func calibration() -> void:

@@ -3,6 +3,8 @@ extends Node3D
 
 const Patrol := preload("res://patrol.gd")
 const Rig := preload("res://rig.gd")
+const Courier := preload("res://post_runner.gd")
+const Post := preload("res://post_lift.gd")
 const Flux := preload("res://flux.gd")
 const Works := preload("res://works.gd")
 const Horizon := preload("res://horizon.gd")
@@ -19,6 +21,8 @@ var level: Node3D
 var tool: Rig
 var machines := {}
 var house: Works
+var postal: Post
+var line: Post.Bolt
 var wheels: Array[Rig] = []
 var rescue: Array[Rig] = []
 var boat: Rig
@@ -76,6 +80,32 @@ func prepare(p: Patrol) -> void:
 	machines.clear()
 	wheels.clear()
 	rescue.clear()
+	if line:
+		line.root.visible = false
+	postal = null
+	if p is Courier:
+		house = null
+		dark = false
+		tool.root.visible = false
+		if not line:
+			line = Post.Bolt.new(lens,"navijak")
+		postal = Post.new()
+		postal.run(level,p,lens,flux,line)
+		light.light_energy = 0.734
+		light.look_at(Vector3(0.851,-0.694,-0.551), Vector3.UP)
+		light.light_color = Color("ffe4bd")
+		sky.set_shader_parameter("zenith",Color("235479"))
+		sky.set_shader_parameter("low",Color("efca97"))
+		sky.set_shader_parameter("sun",Post.SUN.normalized())
+		sky.set_shader_parameter("night",false)
+		sky.set_shader_parameter("high",Color("fff1d2"))
+		atmosphere.environment.fog_depth_begin = 9
+		atmosphere.environment.fog_depth_end = 218
+		atmosphere.environment.fog_density = 0.74
+		atmosphere.environment.ambient_light_color = Color("a3c6d9")
+		atmosphere.environment.fog_light_color = Color("c1c3ba")
+		quality(fine)
+		return
 	house = Works.new()
 	house.run(level, p.dock)
 	Horizon.new().run(level, p.sector)
@@ -140,6 +170,9 @@ func quality(detail: bool) -> void:
 		atmosphere.environment.ambient_light_energy = 0.64 if dark else 0.492 if fine else 0.615
 	if house:
 		house.detail(fine)
+	if postal:
+		postal.detail(fine)
+		atmosphere.environment.ambient_light_energy = 0.55 if fine else 0.572
 
 func fleet(p: Patrol) -> void:
 	for id in machines.keys():
@@ -223,7 +256,15 @@ func pose(p: Patrol) -> void:
 		lens.rotation = Vector3(p.pitch, -p.yaw, 0)
 		tool.tool(p, clock, ratio)
 
-func show_frame(p: Patrol, dt: float) -> void:
+func show_frame(p: Patrol, dt: float, touch := false) -> void:
+	if p is Courier:
+		if not postal or postal.plan != p.dock:
+			prepare(p)
+		if not p.reduced or not view:
+			clock += dt
+		line.touch_safe = touch
+		postal.frame(p,dt,clock,fov,view==1,fine)
+		return
 	if not house or house.dock != p.dock:
 		prepare(p)
 	if not p.reduced or not view:
