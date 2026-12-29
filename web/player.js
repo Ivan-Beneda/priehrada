@@ -16,6 +16,40 @@
   const description = by('summary');
   const cue = by('cue');
   const embedded = window.parent !== window;
+  // Godot polls even in an unfocused frame. Keep connected slots visible to
+  // this player, but send neutral samples until the canvas owns input and
+  // any button or stick held on the other page has been released.
+  function guardPads(target) {
+    if (typeof navigator.getGamepads !== 'function') return;
+    const read = navigator.getGamepads.bind(navigator);
+    const armed = new Set();
+    const reset = () => armed.clear();
+    const idle = { value: 0, pressed: false, touched: false };
+    function sample() {
+      const owned = document.hasFocus() && !document.hidden && document.activeElement === target;
+      if (!owned) reset();
+      return Array.from(read(), (pad, slot) => {
+        if (!pad) {
+          armed.delete(slot);
+          return null;
+        }
+        if (armed.has(slot)) return pad;
+        if (owned && !pad.buttons.some((b) => b.pressed || b.value > 0.1) &&
+            !pad.axes.some((axis) => Math.abs(axis) > 0.18)) armed.add(slot);
+        const { id, index, mapping, connected } = pad;
+        return { id, index, mapping, connected,
+          buttons: pad.buttons.map(() => idle), axes: pad.axes.map(() => 0) };
+      });
+    }
+    try {
+      Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: sample });
+    } catch { return; } // A locked-down browser must still accept keyboard and touch.
+    target.addEventListener('blur', reset);
+    addEventListener('blur', reset);
+    document.addEventListener('visibilitychange', reset);
+  }
+  guardPads(canvas);
+
   const requested = new URLSearchParams(location.search).get('lang');
   let en = requested === 'en';
   let active = false;
